@@ -1,36 +1,56 @@
 # GIFT Genie
 
-A Flutter student dashboard with a citation-grounded campus assistant, weekly timetable, notices, searchable documents and credit-weighted GPA tools.
+A Flutter workspace for GIFT University students. Check the next class, find a passage in a campus guide or work out what grades you need this semester.
 
-This development branch is a separate implementation of the student experience. It uses the original project's library photograph. The semester, announcements and seed documents are illustrative. The library and question interface read from a working FastAPI service. No student records or university credentials are required.
+This independent demo uses example classes, notices and documents. It requires no university login or student records. FastAPI handles document search and questions. Grades stay on your device.
 
 ## Dashboard
 
-The next class leads directly to the schedule. Five actions reflow by available width. Above 960 logical pixels, a persistent sidebar replaces the drawer. Use Alt+1 through Alt+6 in sidebar order, or Tab and Enter. The page transition honors reduced motion.
+Monday’s next class opens the timetable. Ask Genie searches campus documents, and the schedule below shows the rest of the day. Expand a notice to see what changed.
 
-![Dashboard showing the next class, tool shortcuts and campus notices](docs/dashboard.png)
+![Dashboard with the main campus building, next class, Genie and notices](docs/dashboard.png)
 
-[Phone layout](docs/mobile.png) · [Design decisions](DESIGN.md) · [Product scope](PRODUCT.md)
+## Ask Genie
 
-## AI assistant
+Choose a suggested question or enter your own. With the sample library loaded, asking “When does the library open on weekdays?” returns the passage below. The API also returns the document ID, chunk index and quote for verification.
 
-Ask “When does the library open on weekdays?” after loading the demo documents. The answer is an exact passage with its source title. The API includes the document ID, chunk index and quote so callers can verify the evidence.
+![Suggested questions and line drawing of the main block](docs/questions.png)
 
-![Question answered from the library guide](docs/assistant.png)
+![Library opening time and its source](docs/assistant.png)
 
-## Timetable and announcements
+## Weekly timetable
 
-Select a weekday to see its classes. Friday illustrates an empty schedule. Expand notices for room changes and academic updates. These views use local examples, independent of the document service.
+Choose a weekday to see class times and rooms. Friday shows the empty schedule.
 
-![Timetable with weekday selection](docs/timetable.png)
-![Campus announcements with the issuing offices](docs/announcements.png)
+![Monday classes with times and locations](docs/timetable.png)
 
-## Documents and GPA
+## Announcements
 
-Search the titles of indexed documents, then open one to read the text. The GPA planner calculates a required average or a credit-weighted semester result. Calculations run on the device and do not submit grades.
+Review the issuing office and expand or collapse each notice. These examples remain available when the document service is offline.
 
-![Searchable document list](docs/documents.png)
-![Target GPA example with earned and remaining credits](docs/gpa.png)
+![Academic office, library and department notices](docs/announcements.png)
+
+## Documents
+
+Filter the indexed titles and open a result to read the full source.
+
+![Searchable list of the four seeded guides](docs/documents.png)
+
+## GPA planner
+
+A student with a 3.00 GPA over 60 credits needs a 3.80 average over the remaining 20 credits to reach 3.20. Switch to Semester GPA to calculate a weighted average from individual courses.
+
+![Target GPA calculation and position on the four-point scale](docs/gpa.png)
+
+## Navigation and appearance
+
+Use **Alt+1** through **Alt+6** in sidebar order. Collapse the sidebar for more room. On phones, **More** opens notices, documents and GPA planning. The appearance menu follows the system by default and offers light and dark overrides for the current session.
+
+<img src="docs/mobile.png" alt="Mobile dashboard and bottom navigation" width="300">
+
+![Dashboard in dark mode](docs/dark.png)
+
+[Design decisions](DESIGN.md) · [Product scope](PRODUCT.md) · [Main block photograph from GIFT University](https://gift.edu.pk/images/facilities/banner-main-block.jpg) · [Inter font license](fonts/Inter-OFL.txt)
 
 ## Architecture
 
@@ -51,7 +71,7 @@ flowchart LR
 
 ## Run locally
 
-Tested with Flutter 3.29.3, Dart 3.7.2, Python 3.12 and PostgreSQL 16 with the vector extension. Install Docker Compose or provide a disposable PostgreSQL database. Run these commands in Bash from the repository root.
+Use Flutter 3.29.3, Dart 3.7.2, Python 3.12 and PostgreSQL 16 with the vector extension. Install Docker Compose or provide a disposable PostgreSQL database. Run these commands in Bash from the repository root.
 
 ```bash
 python3 -m venv .venv
@@ -94,4 +114,4 @@ flutter test
 python -m unittest backend.test_api
 ```
 
-The browser captures use the compiled Flutter web client with sample documents served by the API. The app is a review build. Document reads are public. Use public material only. Before a campus deployment add institutional authentication, document permissions, retention controls, rate limits, monitoring and a real timetable feed. No hosted LLM, private PDFs, Firebase configuration or legacy admin login is bundled.
+The screenshots show the compiled Flutter web client in Chrome with sample documents served by FastAPI. The local verification run used PGlite with pgvector and serialized database access. It did not exercise concurrent PostgreSQL workers. The app is a review build. Document reads are public. Use public material only. Before a campus deployment add institutional authentication, document permissions, retention controls, rate limits, monitoring and a real timetable feed. No hosted LLM, private PDFs, Firebase configuration or legacy admin login is bundled.

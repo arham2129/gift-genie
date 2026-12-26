@@ -4,11 +4,42 @@ import 'api.dart';
 import 'tools.dart';
 
 void main() => runApp(const Genie());
-const ink = Color(0xff102c32),
-    accent = Color(0xff006557),
-    paper = Color(0xfff6f7f2),
-    muted = Color(0xff445d61),
-    mint = Color(0xffd0f2df);
+const navy = Color(0xff102955),
+    gold = Color(0xffffb535),
+    blue = Color(0xff1b4389);
+ColorScheme palette(BuildContext c) => Theme.of(c).colorScheme;
+ThemeData university(Brightness b) {
+  final dark = b == Brightness.dark;
+  final scheme = ColorScheme.fromSeed(seedColor: blue, brightness: b).copyWith(
+    primary: dark ? const Color(0xffafcbff) : blue,
+    onPrimary: dark ? navy : Colors.white,
+    surface: dark ? const Color(0xff152641) : Colors.white,
+    onSurface: dark ? const Color(0xfff0f5ff) : const Color(0xff13294b),
+    onSurfaceVariant: dark ? const Color(0xffc3cee2) : const Color(0xff485d79),
+    primaryContainer: dark ? const Color(0xff233e68) : const Color(0xffe9f1ff),
+    onPrimaryContainer: dark ? Colors.white : navy,
+    outlineVariant: dark ? const Color(0xff354866) : const Color(0xffdae3ef),
+  );
+  return ThemeData(
+    fontFamily: 'Inter',
+    colorScheme: scheme,
+    scaffoldBackgroundColor:
+        dark ? const Color(0xff091728) : const Color(0xfff3f6fb),
+    dividerColor: scheme.outlineVariant,
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: scheme.surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+    ),
+  );
+}
+
 const labels = [
   'Dashboard',
   'AI assistant',
@@ -48,40 +79,35 @@ const classes = [
   ('14:00', 'Database Systems', 'Room 112'),
 ];
 
-class Genie extends StatelessWidget {
+class Genie extends StatefulWidget {
   const Genie({super.key});
+  @override
+  State<Genie> createState() => _GenieState();
+}
+
+class _GenieState extends State<Genie> {
+  ThemeMode mode = ThemeMode.system;
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'GIFT Genie',
-    theme: ThemeData(
-      useMaterial3: true,
-      scaffoldBackgroundColor: paper,
-      colorScheme: ColorScheme.fromSeed(seedColor: accent).copyWith(
-        primary: accent,
-        onPrimary: Colors.white,
-        onSurface: ink,
-        surface: paper,
-      ),
-      focusColor: const Color(0xffb5dadd),
-      dividerColor: const Color(0xffc6d1ca),
-      inputDecorationTheme: const InputDecorationTheme(
-        border: OutlineInputBorder(),
-        filled: true,
-        fillColor: Colors.white,
-      ),
-    ),
-    home: const Desk(),
+    theme: university(Brightness.light),
+    darkTheme: university(Brightness.dark),
+    themeMode: mode,
+    home: Desk(mode: mode, change: (v) => setState(() => mode = v)),
   );
 }
 
 class Desk extends StatefulWidget {
-  const Desk({super.key});
+  final ThemeMode mode;
+  final ValueChanged<ThemeMode>? change;
+  const Desk({super.key, this.mode = ThemeMode.system, this.change});
   @override
   State<Desk> createState() => _DeskState();
 }
 
 class _DeskState extends State<Desk> {
+  bool collapsed = false;
   int page = 0;
   final rootFocus = FocusNode();
   final scroll = ScrollController();
@@ -96,7 +122,38 @@ class _DeskState extends State<Desk> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_navigate);
+  }
+
+  // Text fields may release focus to the route after submission.
+  bool _navigate(KeyEvent event) {
+    final keyboard = HardwareKeyboard.instance;
+    if (event is! KeyDownEvent ||
+        !keyboard.isAltPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isMetaPressed ||
+        keyboard.isShiftPressed ||
+        ModalRoute.of(context)?.isCurrent != true)
+      return false;
+    const keys = [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+      LogicalKeyboardKey.digit5,
+      LogicalKeyboardKey.digit6,
+    ];
+    final index = keys.indexOf(event.logicalKey);
+    if (index < 0) return false;
+    go(index);
+    return true;
+  }
+
+  @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_navigate);
     rootFocus.dispose();
     scroll.dispose();
     super.dispose();
@@ -104,38 +161,115 @@ class _DeskState extends State<Desk> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 960;
+    final wide =
+        MediaQuery.sizeOf(context).width >= 960 &&
+        MediaQuery.textScalerOf(context).scale(14) < 20;
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final nav = ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
-      children: [
-        const ListTile(
-          leading: Icon(Icons.school_outlined, color: accent),
-          title: Text(
-            'GIFT Genie',
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
-          ),
-        ),
-        const SizedBox(height: 35),
-        for (int i = 0; i < labels.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 5),
-            child: ListTile(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+
+    final colors = palette(context);
+    final nav = Material(
+      color: navy,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 26),
+        children: [
+          if (!collapsed)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(12, 5, 0, 35),
+              child: Row(
+                children: [
+                  Icon(Icons.school_rounded, color: gold, size: 30),
+                  SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      'GIFT Genie',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 21,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              selected: i == page,
-              selectedTileColor: ink,
-              selectedColor: Colors.white,
-              leading: Icon(icons[i]),
-              title: Text(labels[i]),
-              onTap: () {
-                if (!wide) Navigator.pop(context);
-                go(i);
-              },
             ),
+          for (int i = 0; i < labels.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 7),
+              child: Tooltip(
+                message: '${labels[i]}  Alt+${i + 1}',
+                child: Material(
+                  color:
+                      i == page ? const Color(0xff284c83) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    onTap: () => go(i),
+                    borderRadius: BorderRadius.circular(10),
+                    focusColor: Colors.white24,
+                    child: Semantics(
+                      selected: i == page,
+                      button: true,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 15,
+                          horizontal: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              icons[i],
+                              size: 22,
+                              color: i == page ? gold : Colors.white,
+                            ),
+                            if (!collapsed) ...[
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  labels[i],
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          const Divider(height: 42, color: Colors.white24),
+          IconButton(
+            tooltip: collapsed ? 'Expand sidebar' : 'Collapse sidebar',
+            alignment: Alignment.centerLeft,
+            color: Colors.white,
+            onPressed: () => setState(() => collapsed = !collapsed),
+            icon: Icon(collapsed ? Icons.last_page : Icons.first_page),
           ),
-      ],
+        ],
+      ),
+    );
+    final theme = PopupMenuButton<ThemeMode>(
+      tooltip: 'Appearance',
+      initialValue: widget.mode,
+      onSelected: widget.change,
+      icon: Icon(
+        colors.brightness == Brightness.dark
+            ? Icons.dark_mode_outlined
+            : Icons.light_mode_outlined,
+      ),
+      itemBuilder:
+          (_) => [
+            for (final m in ThemeMode.values)
+              CheckedPopupMenuItem(
+                value: m,
+                checked: widget.mode == m,
+                child: Text(['System', 'Light', 'Dark'][m.index]),
+              ),
+          ],
     );
     final panes = [
       Dashboard(go),
@@ -145,112 +279,161 @@ class _DeskState extends State<Desk> {
       const Documents(),
       const Planner(),
     ];
-    return CallbackShortcuts(
-      bindings: {
-        for (int i = 0; i < 6; i++)
-          SingleActivator(
-                [
-                  LogicalKeyboardKey.digit1,
-                  LogicalKeyboardKey.digit2,
-                  LogicalKeyboardKey.digit3,
-                  LogicalKeyboardKey.digit4,
-                  LogicalKeyboardKey.digit5,
-                  LogicalKeyboardKey.digit6,
-                ][i],
-                alt: true,
-              ):
-              () => go(i),
-      },
-      child: Focus(
-        focusNode: rootFocus,
-        autofocus: true,
-        child: Scaffold(
-          appBar:
-              wide
-                  ? null
-                  : AppBar(
-                    title: const Text('GIFT Genie'),
-                    actions: [
-                      if (page != 0)
-                        IconButton(
-                          tooltip: 'Dashboard',
-                          onPressed: () => go(0),
-                          icon: const Icon(Icons.home_outlined),
-                        ),
-                    ],
-                  ),
-          drawer: wide ? null : Drawer(child: nav),
-          body: SafeArea(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (wide)
-                  SizedBox(
-                    width: 242,
-                    child: Material(color: Colors.white, child: nav),
-                  ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    controller: scroll,
-                    child: Center(
-                      child: Container(
-                        constraints: const BoxConstraints(maxWidth: 1160),
-                        padding: EdgeInsets.all(wide ? 40 : 18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Wrap(
-                              alignment: WrapAlignment.spaceBetween,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  labels[page],
-                                  semanticsLabel: labels[page],
-                                  style: const TextStyle(
-                                    fontSize: 32,
-                                    height: 1.25,
-                                    fontWeight: FontWeight.w800,
-                                    color: ink,
+    return Focus(
+      focusNode: rootFocus,
+      autofocus: true,
+      child: Scaffold(
+        bottomNavigationBar:
+            wide
+                ? null
+                : SafeArea(
+                  child: Material(
+                    color: colors.surface,
+                    child: Row(
+                      children: [
+                        for (int i = 0; i < 4; i++)
+                          Expanded(
+                            child: Semantics(
+                              selected: i == page || (i == 3 && page > 3),
+                              button: true,
+                              child: InkWell(
+                                onTap: () async {
+                                  if (i < 3) {
+                                    go(i);
+                                    return;
+                                  }
+                                  final dest = await showModalBottomSheet<int>(
+                                    context: context,
+                                    showDragHandle: true,
+                                    builder:
+                                        (c) => SafeArea(
+                                          child: ListView(
+                                            shrinkWrap: true,
+                                            children: [
+                                              for (int j = 3; j < 6; j++)
+                                                ListTile(
+                                                  leading: Icon(icons[j]),
+                                                  title: Text(labels[j]),
+                                                  onTap:
+                                                      () => Navigator.pop(c, j),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                  );
+                                  if (mounted && dest != null) go(dest);
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 11,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        i == 3 ? Icons.more_horiz : icons[i],
+                                        color:
+                                            i == page.clamp(0, 3)
+                                                ? colors.primary
+                                                : colors.onSurfaceVariant,
+                                      ),
+                                      Text(
+                                        ['Home', 'Genie', 'Classes', 'More'][i],
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          fontWeight:
+                                              i == page.clamp(0, 3)
+                                                  ? FontWeight.bold
+                                                  : FontWeight.normal,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const Text(
-                                  'GIFT University   /   Demo semester',
-                                  style: TextStyle(color: muted),
-                                ),
-                              ],
+                              ),
                             ),
-                            const SizedBox(height: 24),
-                            for (int i = 0; i < panes.length; i++)
-                              if (visited.contains(i))
-                                Offstage(
-                                  key: ValueKey(i),
-                                  offstage: page != i,
-                                  child: TickerMode(
-                                    enabled: page == i,
-                                    child: TweenAnimationBuilder<double>(
-                                      key: ValueKey(page == i),
-                                      duration: Duration(
-                                        milliseconds: reduced ? 0 : 180,
-                                      ),
-                                      tween: Tween(
-                                        begin: reduced ? 1 : .84,
-                                        end: 1,
-                                      ),
-                                      builder:
-                                          (context, v, child) =>
-                                              Opacity(opacity: v, child: child),
-                                      child: panes[i],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+        body: SafeArea(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wide) SizedBox(width: collapsed ? 78 : 244, child: nav),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: scroll,
+                  child: Center(
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 1160),
+                      padding: EdgeInsets.all(wide ? 36 : 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  'GIFT University   /   Demo semester',
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              theme,
+                            ],
+                          ),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              labels[page],
+                              style: const TextStyle(
+                                fontSize: 32,
+                                letterSpacing: -.9,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          for (int i = 0; i < panes.length; i++)
+                            if (visited.contains(i))
+                              Offstage(
+                                key: ValueKey(i),
+                                offstage: page != i,
+                                child: TickerMode(
+                                  enabled: page == i,
+                                  child: TweenAnimationBuilder<double>(
+                                    duration: Duration(
+                                      milliseconds: reduced ? 0 : 180,
+                                    ),
+                                    tween: Tween(
+                                      begin: reduced ? 1 : .84,
+                                      end: page == i ? 1 : .84,
+                                    ),
+                                    builder:
+                                        (context, v, child) =>
+                                            Opacity(opacity: v, child: child),
+                                    child: ExcludeFocus(
+                                      excluding: page != i,
+                                      child:
+                                          i == 0
+                                              ? panes[i]
+                                              : Panel(child: panes[i]),
                                     ),
                                   ),
                                 ),
-                          ],
-                        ),
+                              ),
+                        ],
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -258,124 +441,227 @@ class _DeskState extends State<Desk> {
   }
 }
 
+class Panel extends StatelessWidget {
+  final Widget child;
+  const Panel({required this.child, super.key});
+  @override
+  Widget build(BuildContext context) => Material(
+    color: palette(context).surface,
+    shape: RoundedRectangleBorder(
+      side: BorderSide(color: palette(context).outlineVariant),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Padding(
+      padding: EdgeInsets.all(MediaQuery.sizeOf(context).width < 500 ? 16 : 26),
+      child: child,
+    ),
+  );
+}
+
 class Dashboard extends StatelessWidget {
   final ValueChanged<int> go;
   const Dashboard(this.go, {super.key});
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Stack(
+  Widget build(BuildContext context) {
+    final colors = palette(context);
+    final schedule = Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Heading('Monday schedule'),
+          for (final item in classes.skip(1)) classRow(context, item),
+          TextButton.icon(
+            onPressed: () => go(2),
+            label: const Text('Full week'),
+            icon: const Icon(Icons.arrow_forward, size: 18),
+          ),
+        ],
+      ),
+    );
+    const bulletin = Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [Heading('Campus notices'), News(compact: true)],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, c) {
+        final small =
+            c.maxWidth < 720 || MediaQuery.textScalerOf(context).scale(16) > 19;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Positioned.fill(
-              child: Image.asset(
-                'campus.jpg',
-                fit: BoxFit.cover,
-                excludeFromSemantics: true,
-              ),
-            ),
-            const Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0xff0c3135),
-                      Color(0xed0c3135),
-                      Color(0x900c3135),
-                    ],
-                    stops: [0, .47, 1],
-                  ),
-                ),
-              ),
-            ),
-            Container(
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.all(26),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
                 children: [
-                  const Text(
-                    'NEXT CLASS    /    MONDAY',
-                    style: TextStyle(
-                      color: mint,
-                      letterSpacing: 1.5,
-                      fontWeight: FontWeight.bold,
+                  const Positioned.fill(
+                    child: Image(
+                      image: AssetImage('campus.jpg'),
+                      fit: BoxFit.cover,
+                      alignment: Alignment(.3, 0),
+                      excludeFromSemantics: true,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    classes.first.$2,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w700,
+                  Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            navy,
+                            const Color(0xf0102955),
+                            small
+                                ? const Color(0xc4102955)
+                                : const Color(0x10102955),
+                          ],
+                          stops: [0, small ? .54 : .44, small ? 1 : .76],
+                        ),
+                      ),
                     ),
                   ),
-                  const Text(
-                    '09:00   ·   Room 204',
-                    style: TextStyle(color: Colors.white, fontSize: 17),
-                  ),
-                  const SizedBox(height: 22),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: mint,
-                      foregroundColor: ink,
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.all(small ? 21 : 34),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'NEXT CLASS   /   MONDAY',
+                          style: TextStyle(
+                            color: gold,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          classes.first.$2,
+                          style: TextStyle(
+                            fontSize: small ? 27 : 39,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                            letterSpacing: -.8,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          '09:00    /    Room 204',
+                          style: TextStyle(color: Colors.white, fontSize: 17),
+                        ),
+                        const SizedBox(height: 24),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: gold,
+                            foregroundColor: navy,
+                          ),
+                          onPressed: () => go(2),
+                          label: const Text('View timetable'),
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 19,
+                          ),
+                          iconAlignment: IconAlignment.end,
+                        ),
+                      ],
                     ),
-                    onPressed: () => go(2),
-                    icon: const Icon(Icons.arrow_forward),
-                    label: const Text('View timetable'),
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 24),
-      LayoutBuilder(
-        builder: (context, c) {
-          final n = (c.maxWidth / 165).floor().clamp(1, 5);
-          return Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              for (int i = 1; i < 6; i++)
-                SizedBox(
-                  width: (c.maxWidth - 10 * (n - 1)) / n,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: ink,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+            const SizedBox(height: 20),
+            Material(
+              color: colors.primaryContainer,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => go(1),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    children: [
+                      Icon(icons[1], color: colors.primary, size: 30),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Ask Genie',
+                              style: TextStyle(
+                                color: colors.onPrimaryContainer,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 20,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              'Find an answer in campus documents.',
+                              style: TextStyle(
+                                color: colors.onPrimaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 18,
-                        horizontal: 6,
-                      ),
-                    ),
-                    onPressed: () => go(i),
-                    child: Column(
-                      children: [
-                        Icon(icons[i], size: 26, color: accent),
-                        const SizedBox(height: 8),
-                        Text(labels[i]),
-                      ],
-                    ),
+                      Icon(Icons.arrow_forward, color: colors.primary),
+                    ],
                   ),
                 ),
-            ],
-          );
-        },
-      ),
-      const SizedBox(height: 28),
-      const Heading('Campus notices'),
-      const News(compact: true),
-    ],
-  );
+              ),
+            ),
+            const SizedBox(height: 20),
+            if (small) ...[
+              schedule,
+              const SizedBox(height: 20),
+              bulletin,
+            ] else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: schedule),
+                  const SizedBox(width: 20),
+                  const Expanded(child: bulletin),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
+
+Widget classRow(BuildContext context, (String, String, String) item) => Padding(
+  padding: const EdgeInsets.symmetric(vertical: 14),
+  child: Wrap(
+    spacing: 18,
+    runSpacing: 5,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: [
+      Text(
+        item.$1,
+        style: TextStyle(
+          color: palette(context).primary,
+          fontSize: 17,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.$2,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+          ),
+          Text(
+            item.$3,
+            style: TextStyle(color: palette(context).onSurfaceVariant),
+          ),
+        ],
+      ),
+    ],
+  ),
+);
 
 class Heading extends StatelessWidget {
   final String text;
@@ -388,7 +674,7 @@ class Heading extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(
-          color: ink,
+          letterSpacing: -.45,
           fontWeight: FontWeight.bold,
           fontSize: 22,
         ),
@@ -406,6 +692,20 @@ class News extends StatelessWidget {
       for (final item in notices)
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
+          leading:
+              compact
+                  ? null
+                  : Icon(
+                    [
+                      Icons.edit_calendar_outlined,
+                      Icons.local_library_outlined,
+                      Icons.meeting_room_outlined,
+                    ][notices.indexOf(item)],
+                    color: palette(context).primary,
+                  ),
+          shape: Border(
+            bottom: BorderSide(color: palette(context).outlineVariant),
+          ),
           title: Text(
             item.$1,
             style: const TextStyle(fontWeight: FontWeight.w600),
@@ -452,22 +752,13 @@ class _ScheduleState extends State<Schedule> {
         ],
       ),
       const SizedBox(height: 18),
-      if (day == 4) const Text('No Friday classes this semester.'),
+      if (day == 4)
+        const Text(
+          'No Friday classes this semester. Choose another weekday to see your schedule.',
+        ),
       if (day != 4)
         for (final item in day.isEven ? classes : classes.skip(1))
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Text(
-              item.$1,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: accent,
-                fontSize: 18,
-              ),
-            ),
-            title: Text(item.$2),
-            subtitle: Text(item.$3),
-          ),
+          classRow(context, item),
     ],
   );
 }

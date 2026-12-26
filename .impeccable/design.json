@@ -1,1 +1,23 @@
-{"name":"Campus daybook","colors":{"paper":"#F6F7F2","ink":"#102C32","accent":"#006557","muted":"#445D61","mint":"#D0F2DF"},"motionMs":180,"navigationBreakpoint":960}
+{
+  "name": "GIFT Genie student workspace",
+  "fontFamily": "Inter",
+  "colors": {
+    "canvas": "#F3F6FB",
+    "surface": "#FFFFFF",
+    "onSurface": "#13294B",
+    "primary": "#1B4389",
+    "primaryContainer": "#E9F1FF",
+    "navigation": "#102955",
+    "highlight": "#FFB535"
+  },
+  "dark": {
+    "canvas": "#091728",
+    "surface": "#152641",
+    "onSurface": "#F0F5FF",
+    "primary": "#AFCBFF",
+    "primaryContainer": "#233E68"
+  },
+  "motionMs": 180,
+  "reducedMotionMs": 0,
+  "navigationBreakpoint": 960
+}

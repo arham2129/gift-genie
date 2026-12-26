@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'main.dart' show api, Heading, ink, accent, mint;
+import 'main.dart' show api, Heading, palette;
 
 class Assistant extends StatefulWidget {
   const Assistant({super.key});
@@ -54,6 +54,10 @@ class _AssistantState extends State<Assistant> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Heading('Ask the document library'),
+      const Text(
+        'Genie searches indexed passages and cites the document it finds.',
+      ),
+      const SizedBox(height: 24),
       TextField(
         controller: field,
         readOnly: busy,
@@ -71,40 +75,92 @@ class _AssistantState extends State<Assistant> {
       ),
       const SizedBox(height: 20),
       SizedBox(height: 4, child: busy ? const LinearProgressIndicator() : null),
-      Semantics(
-        liveRegion: true,
-        child: Container(
-          width: double.infinity,
-          constraints: const BoxConstraints(minHeight: 160),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: mint,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                result.isEmpty
-                    ? 'Answers come from indexed campus documents.'
-                    : result,
-                style: const TextStyle(fontSize: 20, height: 1.5, color: ink),
-              ),
-              if (source.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 20),
-                  child: Text(
-                    'Source · $source',
-                    style: const TextStyle(
-                      color: accent,
-                      fontWeight: FontWeight.bold,
+      if (result.isEmpty && !busy) ...[
+        const SizedBox(height: 14),
+        LayoutBuilder(
+          builder:
+              (context, c) => Stack(
+                children: [
+                  if (c.maxWidth > 700)
+                    Positioned(
+                      right: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 200,
+                      child: CustomPaint(
+                        painter: _CampusLines(
+                          palette(context).primary.withValues(alpha: .22),
+                        ),
+                      ),
+                    ),
+                  Padding(
+                    padding: EdgeInsets.only(right: c.maxWidth > 700 ? 205 : 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Heading('Try a question'),
+                        for (final q in [
+                          'When does the library open on weekdays?',
+                          'What do I need to borrow books?',
+                          'When does registration open?',
+                        ])
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              Icons.north_west,
+                              color: palette(context).primary,
+                            ),
+                            title: Text(q),
+                            onTap: () {
+                              field.text = q;
+                              ask();
+                            },
+                          ),
+                      ],
                     ),
                   ),
+                ],
+              ),
+        ),
+      ] else if (result.isNotEmpty)
+        Semantics(
+          liveRegion: true,
+          child: Container(
+            width: double.infinity,
+
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: palette(context).primaryContainer,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  result.isEmpty
+                      ? 'Answers come from indexed campus documents.'
+                      : result,
+                  style: TextStyle(
+                    fontSize: 18,
+                    height: 1.5,
+                    color: palette(context).onPrimaryContainer,
+                  ),
                 ),
-            ],
+                if (source.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 20),
+                    child: Text(
+                      'Source · $source',
+                      style: TextStyle(
+                        color: palette(context).onPrimaryContainer,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
-      ),
     ],
   );
 }
@@ -122,6 +178,9 @@ class _DocumentsState extends State<Documents> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      const Heading('Campus library'),
+      const Text('Open a document to read the full text used by Genie.'),
+      const SizedBox(height: 22),
       TextField(
         onChanged: (s) => setState(() => query = s.toLowerCase()),
         decoration: const InputDecoration(
@@ -148,11 +207,18 @@ class _DocumentsState extends State<Documents> {
               for (final d in rows)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(
-                    Icons.description_outlined,
-                    color: accent,
+                  leading: CircleAvatar(
+                    backgroundColor: palette(context).primaryContainer,
+                    child: Icon(
+                      Icons.description_outlined,
+                      color: palette(context).onPrimaryContainer,
+                    ),
                   ),
-                  title: Text(d['title']),
+                  title: Text(
+                    d['title'],
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  minTileHeight: 76,
                   trailing: const Icon(Icons.chevron_right),
                   onTap:
                       () => showDialog(
@@ -220,6 +286,7 @@ class _PlannerState extends State<Planner> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const Heading('Plan your grades'),
         Wrap(
           spacing: 10,
           children: [
@@ -233,31 +300,43 @@ class _PlannerState extends State<Planner> {
         ),
         const SizedBox(height: 22),
         if (!semester)
-          Wrap(
-            spacing: 18,
-            runSpacing: 20,
-            children: [
-              for (int i = 0; i < 4; i++)
-                SizedBox(
-                  width: 210,
-                  child: TextFormField(
-                    initialValue: inputs[i],
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
+          LayoutBuilder(
+            builder: (context, c) {
+              final units =
+                  c.maxWidth / MediaQuery.textScalerOf(context).scale(1);
+              final count =
+                  units >= 900
+                      ? 4
+                      : units >= 450
+                      ? 2
+                      : 1;
+              return Wrap(
+                spacing: 18,
+                runSpacing: 20,
+                children: [
+                  for (int i = 0; i < 4; i++)
+                    SizedBox(
+                      width: (c.maxWidth - 18 * (count - 1)) / count,
+                      child: TextFormField(
+                        initialValue: inputs[i],
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText:
+                              [
+                                'Current GPA',
+                                'Earned credits',
+                                'Target GPA',
+                                'Remaining credits',
+                              ][i],
+                        ),
+                        onChanged: (s) => setState(() => inputs[i] = s),
+                      ),
                     ),
-                    decoration: InputDecoration(
-                      labelText:
-                          [
-                            'Current GPA',
-                            'Earned credits',
-                            'Target GPA',
-                            'Remaining credits',
-                          ][i],
-                    ),
-                    onChanged: (s) => setState(() => inputs[i] = s),
-                  ),
-                ),
-            ],
+                ],
+              );
+            },
           )
         else ...[
           for (int i = 0; i < courses.length; i++)
@@ -312,22 +391,88 @@ class _PlannerState extends State<Planner> {
           ),
         ],
         const SizedBox(height: 28),
-        Semantics(
-          liveRegion: true,
-          child: Heading(
-            semester
-                ? 'Semester GPA  ${avg.toStringAsFixed(2)}'
-                : g == null
-                ? 'Check GPA (0–4) and credit values.'
-                : g > 4
-                ? 'Target exceeds the 4.0 scale.'
-                : 'Required average  ${g.toStringAsFixed(2)}',
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: palette(context).primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(
+                liveRegion: true,
+                child: Heading(
+                  semester
+                      ? 'Semester GPA  ${avg.toStringAsFixed(2)}'
+                      : g == null
+                      ? 'Check GPA (0–4) and credit values.'
+                      : g > 4
+                      ? 'Target exceeds the 4.0 scale.'
+                      : 'Required average  ${g.toStringAsFixed(2)}',
+                ),
+              ),
+              if (semester || (g != null && g <= 4))
+                LinearProgressIndicator(
+                  value: (semester ? avg : g!) / 4,
+                  minHeight: 9,
+                  borderRadius: BorderRadius.circular(5),
+                  semanticsLabel: 'Grade points on a four point scale',
+                  backgroundColor: palette(context).surface,
+                ),
+            ],
           ),
         ),
+        const SizedBox(height: 16),
         const Text(
           'Planning estimate on a 4.0 scale. Edit the example values to use your own grades.',
         ),
       ],
     );
   }
+}
+
+// The paired gables and glazed central bay echo the main block.
+class _CampusLines extends CustomPainter {
+  final Color color;
+  const _CampusLines(this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final pen =
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.25;
+    canvas.translate(0, (size.height - 136) / 2);
+    void line(double x, double y, double u, double v) =>
+        canvas.drawLine(Offset(x, y), Offset(u, v), pen);
+    for (final x in [18.0, 146.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(x, 134)
+          ..lineTo(x, 55)
+          ..lineTo(x + 18, 6)
+          ..lineTo(x + 36, 55)
+          ..lineTo(x + 36, 134),
+        pen,
+      );
+      line(x + 18, 6, x + 18, 55);
+      for (double y = 55; y < 130; y += 20) {
+        line(x, y, x + 36, y);
+        line(x + 14, y, x + 14, y + 13);
+        line(x + 22, y, x + 22, y + 13);
+      }
+    }
+    for (double y = 44; y <= 124; y += 10) {
+      line(54, y, 146, y);
+    }
+    for (double x = 54; x <= 146; x += 11.5) {
+      line(x, 44, x, 134);
+    }
+    line(0, 134, 200, 134);
+  }
+
+  @override
+  bool shouldRepaint(_CampusLines oldDelegate) => oldDelegate.color != color;
 }
