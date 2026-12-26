@@ -6,49 +6,54 @@ This independent demo uses example classes, notices and documents. It requires n
 
 ## Dashboard
 
-Monday’s next class opens the timetable. Ask Genie searches campus documents, and the schedule below shows the rest of the day. Expand a notice to see what changed.
+Check Monday’s next class and the rest of the day’s schedule. Open **View timetable** for the week or **Ask Genie** to search campus documents. The appearance menu follows the system by default and offers light and dark modes.
 
-![Dashboard with the main campus building, next class, Genie and notices](docs/dashboard.png)
+<p align="center">
+  <img src="docs/iphone/dashboard.png" width="300" alt="Mobile dashboard in light mode with the next class and Monday schedule">
+  <img src="docs/iphone/dark.png" width="300" alt="The same dashboard in dark mode">
+</p>
 
 ## Ask Genie
 
-Choose a suggested question or enter your own. With the sample library loaded, asking “When does the library open on weekdays?” returns the passage below. The API also returns the document ID, chunk index and quote for verification.
+Choose a suggested question or type your own. Asking “When does the library open on weekdays?” returns a passage from the sample Library guide. The API also returns the document ID, chunk index and quote for verification.
 
-![Suggested questions and line drawing of the main block](docs/questions.png)
+<p align="center">
+  <img src="docs/iphone/questions.png" width="300" alt="Genie with suggested questions about the library and registration">
+  <img src="docs/iphone/assistant.png" width="300" alt="Genie answers that the library opens at 8 AM on weekdays and cites the Library guide">
+</p>
 
-![Library opening time and its source](docs/assistant.png)
+## Weekly timetable and announcements
 
-## Weekly timetable
+Open **Classes** to check times and rooms by weekday. Friday shows an empty schedule. Under **More → Announcements**, expand notices from individual offices. These examples remain available when the document service is offline.
 
-Choose a weekday to see class times and rooms. Friday shows the empty schedule.
+<p align="center">
+  <img src="docs/iphone/timetable.png" width="300" alt="Monday timetable with three classes and their rooms">
+  <img src="docs/iphone/announcements.png" width="300" alt="Registration, library and room change announcements">
+</p>
 
-![Monday classes with times and locations](docs/timetable.png)
+## Documents and GPA planner
 
-## Announcements
+Under **More → Documents**, filter the indexed titles and open a result to read the full source.
 
-Review the issuing office and expand or collapse each notice. These examples remain available when the document service is offline.
+In **GPA planner**, a student with a 3.00 GPA over 60 credits needs a 3.80 average over the remaining 20 credits to reach 3.20. Switch to **Semester GPA** to calculate a weighted average from individual courses.
 
-![Academic office, library and department notices](docs/announcements.png)
+<p align="center">
+  <img src="docs/iphone/documents.png" width="300" alt="Mobile library search and four sample documents">
+  <img src="docs/iphone/gpa.png" width="300" alt="Target GPA planner with a required average of 3.80">
+</p>
 
-## Documents
+<details>
+<summary>Navigation and screenshot details</summary>
 
-Filter the indexed titles and open a result to read the full source.
+On phones, **More** opens announcements, documents and GPA planning. On desktop, collapse the sidebar for more room or use **Alt+1** through **Alt+6** in sidebar order.
 
-![Searchable list of the four seeded guides](docs/documents.png)
+<p align="center">
+  <img src="docs/iphone/more.png" width="300" alt="Mobile More menu with announcements, documents and GPA planner">
+</p>
 
-## GPA planner
+These are mobile web captures displayed in iPhone mockups. The device frame and status bar are illustrative.
 
-A student with a 3.00 GPA over 60 credits needs a 3.80 average over the remaining 20 credits to reach 3.20. Switch to Semester GPA to calculate a weighted average from individual courses.
-
-![Target GPA calculation and position on the four-point scale](docs/gpa.png)
-
-## Navigation and appearance
-
-Use **Alt+1** through **Alt+6** in sidebar order. Collapse the sidebar for more room. On phones, **More** opens notices, documents and GPA planning. The appearance menu follows the system by default and offers light and dark overrides for the current session.
-
-<img src="docs/mobile.png" alt="Mobile dashboard and bottom navigation" width="300">
-
-![Dashboard in dark mode](docs/dark.png)
+</details>
 
 [Design decisions](DESIGN.md) · [Product scope](PRODUCT.md) · [Main block photograph from GIFT University](https://gift.edu.pk/images/facilities/banner-main-block.jpg) · [Inter font license](fonts/Inter-OFL.txt)
 
