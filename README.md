@@ -69,7 +69,7 @@ Guest work stays on this device. **More → Profile** opens a separate account w
   <img src="docs/iphone/profile.png" width="300" alt="Guest profile and optional account sign-in">
 </p>
 
-Desktop shortcuts follow sidebar order with **Alt+1–9**, **Alt+0** for notifications and **Alt+P** for profile. Screenshots show the compiled Flutter web client at mobile dimensions with illustrative data in iPhone 17 Pro Max frames.
+Desktop shortcuts follow sidebar order with **Alt+1–9**, **Alt+0** for notifications and **Alt+P** for profile.
 
 [Design decisions](DESIGN.md) · [Product scope](PRODUCT.md) · [Main block photograph from GIFT University](https://gift.edu.pk/images/facilities/banner-main-block.jpg) · [Inter font license](fonts/Inter-OFL.txt)
 
