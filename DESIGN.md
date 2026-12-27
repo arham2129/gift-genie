@@ -1,6 +1,6 @@
 # GIFT Genie student workspace
 
-Students use this between classes. The demo day starts with a time, a room and the route to the full week. The document assistant has a single prominent entry point. Only the dashboard uses the [main block photograph](https://gift.edu.pk/images/facilities/banner-main-block.jpg). Keep text on the opaque side of the navy overlay.
+Students use this between classes. The dashboard shows the next weekly class in Pakistan time, its room and a route to the full week. An empty personal schedule displays a labeled example. The document assistant has a single prominent entry point. The assistant uses a line drawing of the façade. Only the dashboard uses the [main block photograph](https://gift.edu.pk/images/facilities/banner-main-block.jpg). Keep text on the opaque side of the navy overlay.
 
 ## Material roles
 
@@ -18,3 +18,7 @@ Use #102955 for navigation, #FFB535 for the timetable action and active icon. Pa
 ## Layout and interaction
 
 Cap the workspace at 1160 logical pixels. Allow 36 pixels of desktop inset and 16 on narrow screens. At 960 pixels the bottom bar gives way to a collapsible sidebar unless text enlargement requires extra space. Below 720 available pixels, stack the schedule and notices. Keep destinations mounted after the first visit so drafts survive navigation. Exclude hidden content from keyboard traversal. Respect reduced motion by eliminating the 180 ms page fade.
+
+## Student tools
+
+Use the existing panel, heading, chip and button themes. On phones, keep Home, Genie, Classes and More visible. Show a single bell in the header for class and deadline reminders. Use text alongside icons for offline state and attendance projections. Preserve the original navigation color and avoid introducing additional status palettes.

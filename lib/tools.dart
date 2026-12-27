@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'workspace.dart';
+import 'dart:async';
 import 'main.dart' show api, Heading, palette;
 
 class Assistant extends StatefulWidget {
@@ -9,7 +11,10 @@ class Assistant extends StatefulWidget {
 
 class _AssistantState extends State<Assistant> {
   final field = TextEditingController();
-  String result = '', source = '';
+  String result = '';
+  List refs = [];
+  String previous = '';
+  String? document;
   bool busy = false;
   @override
   void dispose() {
@@ -21,8 +26,8 @@ class _AssistantState extends State<Assistant> {
     if (busy) return;
     final q = field.text.trim();
     setState(() {
-      source = '';
       result = '';
+      refs = [];
       busy = q.length >= 2;
     });
     if (!busy) {
@@ -30,12 +35,23 @@ class _AssistantState extends State<Assistant> {
       return;
     }
     try {
-      final data = (await api.request('/ask', q))['data'];
+      final data =
+          (await desk.call('/ask', {
+            'question': q,
+            'context': previous,
+            'document': document,
+          }))['data'];
       if (!mounted) return;
-      final refs = data['citations'] as List;
+      refs = data['citations'] as List;
+      previous = q;
+      desk.save({
+        'id': uid(),
+        'title': q,
+        'kind': 'chat',
+        'detail': data['answer'],
+      });
       setState(() {
         result = data['answer'];
-        if (refs.isNotEmpty) source = refs.first['title'];
       });
     } catch (_) {
       if (mounted)
@@ -54,6 +70,11 @@ class _AssistantState extends State<Assistant> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Heading('Ask the document library'),
+      if (document != null)
+        InputChip(
+          label: const Text('Selected document'),
+          onDeleted: () => setState(() => document = null),
+        ),
       const Text(
         'Genie searches indexed passages and cites the document it finds.',
       ),
@@ -146,20 +167,65 @@ class _AssistantState extends State<Assistant> {
                     color: palette(context).onPrimaryContainer,
                   ),
                 ),
-                if (source.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 20),
-                    child: Text(
-                      'Source · $source',
-                      style: TextStyle(
-                        color: palette(context).onPrimaryContainer,
-                        fontWeight: FontWeight.bold,
+                for (final ref in refs)
+                  TextButton.icon(
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text("Source · ${ref['title']}"),
+                    onPressed:
+                        () => openDoc(
+                          context,
+                          ref['document'],
+                          ref['title'],
+                          ref['quote'],
+                        ),
+                  ),
+                if (refs.isNotEmpty)
+                  Wrap(
+                    children: [
+                      TextButton(
+                        onPressed:
+                            () => setState(
+                              () => document = refs.first['document'],
+                            ),
+                        child: const Text('Ask this document'),
                       ),
-                    ),
+                      for (final score in ['Helpful', 'Unhelpful'])
+                        TextButton(
+                          onPressed: () {
+                            desk.save({
+                              'kind': 'feedback',
+                              'id': uid(),
+                              'title': previous,
+                              'detail': score,
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Feedback recorded'),
+                              ),
+                            );
+                          },
+                          child: Text(score),
+                        ),
+                    ],
                   ),
               ],
             ),
           ),
+        ),
+      if (desk.of('chat').isNotEmpty)
+        ExpansionTile(
+          title: const Text('Recent questions'),
+          children: [
+            for (final e in desk.of('chat').reversed.take(10))
+              ListTile(
+                title: Text(e['title']),
+                subtitle: Text(e['detail']),
+                onTap: () {
+                  field.text = e['title'];
+                },
+                trailing: remove(e),
+              ),
+          ],
         ),
     ],
   );
@@ -171,81 +237,176 @@ class Documents extends StatefulWidget {
   State<Documents> createState() => _DocumentsState();
 }
 
+Future<dynamic> cached(String path) async {
+  try {
+    final r = await api.request(path);
+    if (r is Map && r['text'] != null)
+      desk.prefs?.setString('doc:$path', r['text']);
+    return r;
+  } catch (_) {
+    final saved = desk.prefs?.getString('doc:$path');
+    if (saved != null) return {'text': saved, 'cached': true};
+    rethrow;
+  }
+}
+
+void openDoc(BuildContext context, String id, String title, String? quote) {
+  final data = cached('/documents/$id');
+  showDialog<void>(
+    context: context,
+    builder:
+        (c) => AlertDialog(
+          title: Text(title),
+          scrollable: true,
+          content: FutureBuilder(
+            future: data,
+            builder: (c, s) {
+              if (!s.hasData)
+                return Text(
+                  s.hasError
+                      ? 'Unavailable offline. Open online once to cache.'
+                      : 'Loading…',
+                );
+              final String body = s.data['text'];
+              final index = quote == null ? -1 : body.indexOf(quote);
+              return Column(
+                children: [
+                  if (s.data['cached'] == true) const Text('Offline copy'),
+                  if (index < 0)
+                    SelectableText(body)
+                  else
+                    SelectableText.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: body.substring(0, index)),
+                          TextSpan(
+                            text: quote,
+                            style: TextStyle(
+                              backgroundColor: palette(c).primaryContainer,
+                              color: palette(c).onPrimaryContainer,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          TextSpan(text: body.substring(index + quote!.length)),
+                        ],
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+  );
+}
+
 class _DocumentsState extends State<Documents> {
   late Future<dynamic> data = api.request('/documents');
+  Timer? timer;
+  bool saved = false;
   String query = '';
+  void search() {
+    setState(
+      () =>
+          data = api.request(
+            query.isEmpty
+                ? '/documents'
+                : '/search?q=${Uri.encodeQueryComponent(query)}',
+          ),
+    );
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Heading('Campus library'),
-      const Text('Open a document to read the full text used by Genie.'),
-      const SizedBox(height: 22),
       TextField(
-        onChanged: (s) => setState(() => query = s.toLowerCase()),
+        onChanged: (s) {
+          query = s.trim();
+          timer?.cancel();
+          timer = Timer(const Duration(milliseconds: 350), search);
+        },
         decoration: const InputDecoration(
           prefixIcon: Icon(Icons.search),
-          labelText: 'Find a document',
+          labelText: 'Search titles and passages',
         ),
       ),
-      const SizedBox(height: 20),
+      FilterChip(
+        label: const Text('Bookmarks'),
+        selected: saved,
+        onSelected: (v) => setState(() => saved = v),
+      ),
       FutureBuilder(
         future: data,
-        builder: (context, s) {
-          if (s.hasError)
+        builder: (c, s) {
+          if (!saved && s.hasError)
             return TextButton(
-              onPressed: () => setState(() => data = api.request('/documents')),
+              onPressed: search,
               child: const Text('Library unavailable. Retry'),
             );
-          if (!s.hasData) return const LinearProgressIndicator();
-          final rows = (s.data as List).where(
-            (d) => d['title'].toString().toLowerCase().contains(query),
-          );
+          if (!saved && !s.hasData) return const LinearProgressIndicator();
+          final rows =
+              saved
+                  ? desk
+                      .of('bookmark')
+                      .where(
+                        (e) => e['title'].toLowerCase().contains(
+                          query.toLowerCase(),
+                        ),
+                      )
+                      .toList()
+                  : s.data as List;
           if (rows.isEmpty) return const Text('No matching documents.');
           return Column(
             children: [
-              for (final d in rows)
+              for (final e in rows)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(
-                    backgroundColor: palette(context).primaryContainer,
-                    child: Icon(
-                      Icons.description_outlined,
-                      color: palette(context).onPrimaryContainer,
+                  leading: Icon(
+                    Icons.description_outlined,
+                    color: palette(c).primary,
+                  ),
+                  title: Text(e['title']),
+                  subtitle:
+                      e['quote'] == null
+                          ? null
+                          : Text(
+                            e['quote'],
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                  onTap: () => openDoc(c, e['id'], e['title'], e['quote']),
+                  trailing: IconButton(
+                    tooltip: 'Toggle bookmark',
+                    icon: Icon(
+                      desk.of('bookmark').any((r) => r['id'] == e['id'])
+                          ? Icons.bookmark
+                          : Icons.bookmark_outline,
                     ),
+                    onPressed: () {
+                      final id = e['id'];
+                      desk.save({
+                        'id': id,
+                        'kind': 'bookmark',
+                        'title': e['title'],
+                      }, remove: desk.of('bookmark').any((r) => r['id'] == id));
+                      unawaited(
+                        cached('/documents/$id').catchError((_) => null),
+                      );
+                    },
                   ),
-                  title: Text(
-                    d['title'],
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  minTileHeight: 76,
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap:
-                      () => showDialog(
-                        context: context,
-                        builder:
-                            (context) => AlertDialog(
-                              title: Text(d['title']),
-                              scrollable: true,
-                              content: FutureBuilder(
-                                future: api.request('/documents/${d["id"]}'),
-                                builder:
-                                    (context, s) => SelectableText(
-                                      s.hasData
-                                          ? s.data['text']
-                                          : s.hasError
-                                          ? 'Unable to load this document.'
-                                          : 'Loading…',
-                                    ),
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  child: const Text('Close'),
-                                ),
-                              ],
-                            ),
-                      ),
                 ),
             ],
           );
@@ -425,6 +586,7 @@ class _PlannerState extends State<Planner> {
           ),
         ),
         const SizedBox(height: 16),
+        const GradeHistory(),
         const Text(
           'Planning estimate on a 4.0 scale. Edit the example values to use your own grades.',
         ),

@@ -3,7 +3,14 @@ import 'package:flutter/services.dart';
 import 'api.dart';
 import 'tools.dart';
 
-void main() => runApp(const Genie());
+import 'workspace.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await desk.init();
+  runApp(const Genie());
+}
+
 const navy = Color(0xff102955),
     gold = Color(0xffffb535),
     blue = Color(0xff1b4389);
@@ -47,6 +54,11 @@ const labels = [
   'Announcements',
   'Documents',
   'GPA planner',
+  'Assignments',
+  'Attendance',
+  'Campus finder',
+  'Notifications',
+  'Profile',
 ];
 const icons = [
   Icons.space_dashboard_outlined,
@@ -55,6 +67,11 @@ const icons = [
   Icons.campaign_outlined,
   Icons.folder_open_outlined,
   Icons.calculate_outlined,
+  Icons.task_alt,
+  Icons.fact_check_outlined,
+  Icons.place_outlined,
+  Icons.notifications_outlined,
+  Icons.person_outline,
 ];
 const notices = [
   (
@@ -124,7 +141,12 @@ class _DeskState extends State<Desk> {
   @override
   void initState() {
     super.initState();
+    desk.addListener(refresh);
     HardwareKeyboard.instance.addHandler(_navigate);
+  }
+
+  void refresh() {
+    if (mounted) setState(() {});
   }
 
   // Text fields may release focus to the route after submission.
@@ -144,6 +166,11 @@ class _DeskState extends State<Desk> {
       LogicalKeyboardKey.digit4,
       LogicalKeyboardKey.digit5,
       LogicalKeyboardKey.digit6,
+      LogicalKeyboardKey.digit7,
+      LogicalKeyboardKey.digit8,
+      LogicalKeyboardKey.digit9,
+      LogicalKeyboardKey.digit0,
+      LogicalKeyboardKey.keyP,
     ];
     final index = keys.indexOf(event.logicalKey);
     if (index < 0) return false;
@@ -153,6 +180,7 @@ class _DeskState extends State<Desk> {
 
   @override
   void dispose() {
+    desk.removeListener(refresh);
     HardwareKeyboard.instance.removeHandler(_navigate);
     rootFocus.dispose();
     scroll.dispose();
@@ -196,7 +224,7 @@ class _DeskState extends State<Desk> {
             Padding(
               padding: const EdgeInsets.only(bottom: 7),
               child: Tooltip(
-                message: '${labels[i]}  Alt+${i + 1}',
+                message: "${labels[i]}  Alt+${i == 10 ? 'P' : (i + 1) % 10}",
                 child: Material(
                   color:
                       i == page ? const Color(0xff284c83) : Colors.transparent,
@@ -273,11 +301,13 @@ class _DeskState extends State<Desk> {
     );
     final panes = [
       Dashboard(go),
-      const Assistant(),
-      const Schedule(),
+      Assistant(key: ValueKey(desk.user)),
+      Schedule(key: ValueKey(desk.user)),
       const News(),
-      const Documents(),
-      const Planner(),
+      Documents(key: ValueKey(desk.user)),
+      Planner(key: ValueKey(desk.user)),
+      for (int i = 6; i < labels.length; i++)
+        StudentPage(i, key: ValueKey('${desk.user}:$i')),
     ];
     return Focus(
       focusNode: rootFocus,
@@ -305,12 +335,22 @@ class _DeskState extends State<Desk> {
                                   final dest = await showModalBottomSheet<int>(
                                     context: context,
                                     showDragHandle: true,
+                                    isScrollControlled: true,
+                                    constraints: BoxConstraints(
+                                      maxHeight:
+                                          MediaQuery.sizeOf(context).height *
+                                          .85,
+                                    ),
                                     builder:
                                         (c) => SafeArea(
                                           child: ListView(
                                             shrinkWrap: true,
                                             children: [
-                                              for (int j = 3; j < 6; j++)
+                                              for (
+                                                int j = 3;
+                                                j < labels.length;
+                                                j++
+                                              )
                                                 ListTile(
                                                   leading: Icon(icons[j]),
                                                   title: Text(labels[j]),
@@ -377,10 +417,22 @@ class _DeskState extends State<Desk> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  'GIFT University   /   Demo semester',
+                                  desk.user.isEmpty
+                                      ? 'GIFT University   /   Guest'
+                                      : 'GIFT University   /   ${desk.user}',
                                   style: TextStyle(
                                     color: colors.onSurfaceVariant,
                                     fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Notifications',
+                                onPressed: () => go(9),
+                                icon: Badge(
+                                  isLabelVisible: desk.inbox.any(desk.unread),
+                                  child: const Icon(
+                                    Icons.notifications_outlined,
                                   ),
                                 ),
                               ),
@@ -464,12 +516,25 @@ class Dashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = palette(context);
+    final next = desk.upcoming.firstOrNull;
     final schedule = Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Heading('Monday schedule'),
-          for (final item in classes.skip(1)) classRow(context, item),
+          if (desk.events.isEmpty) ...[
+            const Heading('Demo · Monday schedule'),
+            for (final item in classes.skip(1)) classRow(context, item),
+          ] else ...[
+            const Heading('Coming up'),
+            for (final e in desk.upcoming.skip(1).take(3))
+              classRow(context, (
+                '${days[e['day']]} ${clock(e['start'])}',
+                e['title'] as String,
+                (e['detail'] ?? '') as String,
+              )),
+            if (desk.upcoming.length < 2)
+              const Text('No other classes scheduled.'),
+          ],
           TextButton.icon(
             onPressed: () => go(2),
             label: const Text('Full week'),
@@ -525,8 +590,12 @@ class Dashboard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'NEXT CLASS   /   MONDAY',
+                        Text(
+                          next == null
+                              ? (desk.events.isEmpty
+                                  ? 'DEMO CLASS   /   MONDAY'
+                                  : 'WEEKLY TIMETABLE')
+                              : 'NEXT CLASS   /   ${days[next['day']].toUpperCase()}  ·  PKT',
                           style: TextStyle(
                             color: gold,
                             fontSize: 13,
@@ -536,7 +605,10 @@ class Dashboard extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          classes.first.$2,
+                          next?['title'] ??
+                              (desk.events.isEmpty
+                                  ? classes.first.$2
+                                  : 'No upcoming classes'),
                           style: TextStyle(
                             fontSize: small ? 27 : 39,
                             fontWeight: FontWeight.bold,
@@ -545,8 +617,12 @@ class Dashboard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
-                          '09:00    /    Room 204',
+                        Text(
+                          next == null
+                              ? (desk.events.isEmpty
+                                  ? '09:00    /    Room 204'
+                                  : 'Update your timetable')
+                              : '${clock(next['start'])} – ${clock(next['end'])}   /   ${next['detail'] ?? ""}',
                           style: TextStyle(color: Colors.white, fontSize: 17),
                         ),
                         const SizedBox(height: 24),
@@ -611,6 +687,26 @@ class Dashboard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
+            if (desk.tasks.any((e) => e['done'] != true)) ...[
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Heading('Upcoming deadlines'),
+                    for (final e in desk.tasks
+                        .where((e) => e['done'] != true)
+                        .take(2))
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(e['title']),
+                        subtitle: Text(stamp(e['due'])),
+                        onTap: () => go(6),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
             if (small) ...[
               schedule,
               const SizedBox(height: 20),
@@ -734,7 +830,7 @@ class Schedule extends StatefulWidget {
 }
 
 class _ScheduleState extends State<Schedule> {
-  int day = 0;
+  int day = desk.events.isEmpty ? 0 : desk.upcoming.firstOrNull?['day'] ?? 0;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -743,22 +839,45 @@ class _ScheduleState extends State<Schedule> {
       Wrap(
         spacing: 8,
         children: [
-          for (int i = 0; i < 5; i++)
+          for (int i = 0; i < 7; i++)
             ChoiceChip(
-              label: Text(['Mon', 'Tue', 'Wed', 'Thu', 'Fri'][i]),
+              label: Text(days[i]),
               selected: i == day,
               onSelected: (_) => setState(() => day = i),
             ),
         ],
       ),
       const SizedBox(height: 18),
-      if (day == 4)
-        const Text(
-          'No Friday classes this semester. Choose another weekday to see your schedule.',
-        ),
-      if (day != 4)
-        for (final item in day.isEven ? classes : classes.skip(1))
-          classRow(context, item),
+      Wrap(
+        spacing: 8,
+        children: [
+          TextButton.icon(
+            onPressed: () => edit(context, 'class'),
+            icon: const Icon(Icons.add),
+            label: const Text('Add weekly class'),
+          ),
+        ],
+      ),
+      if (desk.events.isEmpty) ...[
+        const Text('Example week · Add your first class to replace it.'),
+        if (day >= 4) const Text('No classes on this day.'),
+        if (day < 4)
+          for (final item in day.isEven ? classes : classes.skip(1))
+            classRow(context, item),
+      ] else ...[
+        if (!desk.events.any((e) => e['day'] == day))
+          const Text('No classes scheduled.'),
+        for (final e in desk.events.where((e) => e['day'] == day))
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(e['title']),
+            subtitle: Text(
+              "${clock(e['start'])} – ${clock(e['end'])} PKT\n${e['detail'] ?? ''}",
+            ),
+            onTap: () => edit(context, 'class', e),
+            trailing: remove(e),
+          ),
+      ],
     ],
   );
 }
