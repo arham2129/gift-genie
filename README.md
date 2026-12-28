@@ -1,178 +1,114 @@
+![GIFT Genie for Android — a student dashboard and a cited answer from the library guide](docs/cover.png)
+
 # GIFT Genie
 
-A Flutter planner for GIFT University students. Check where to go next, keep track of coursework and verify an answer against the campus guide it came from.
+A Flutter planner for GIFT University students. See your next class, work out the grades you need this semester, and check a campus answer against the passage it came from.
 
-**Independent demo.** The timetable, rooms, notices, grades and documents shown here are examples. Use guest mode to explore without creating an account. Never enter university credentials.
+**Independent student project.** The rooms, notices, academic records and guide content are examples. Use a test account and synthetic data. Never enter university credentials.
 
-## Install on Android
+## Get the Android app
 
-Choose one APK from the [Android v2.0.0 release](https://github.com/arham2129/gift-genie/releases/tag/v2.0.0). Both editions can be installed side by side on Android 5.0 or newer.
+[Release v2.0.0](https://github.com/arham2129/gift-genie/releases/tag/v2.0.0) · [SHA-256 checksums](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-SHA256.txt) · [Build from source](docs/android-demo.md)
 
-| Edition | Best for |
+| Download | Choose this edition if you want to… |
 | --- | --- |
-| [Demo APK](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Demo.apk) | Presentations without Wi-Fi. Includes a populated student workspace and four searchable guides with source citations. |
-| [Standard APK](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Standard.apk) | Your own local planner. Connect a compatible HTTPS backend to sign in and sync. |
+| **[Demo APK · 22.6 MiB](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Demo.apk)** | Explore a populated semester in airplane mode. Reset the schedule and deadlines whenever you want a fresh walkthrough. |
+| **[Standard APK · 23.1 MiB](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Standard.apk)** | Build your own local plan. Connect a compatible HTTPS server for accounts, sync and indexed documents. |
 
-1. Download the APK on your phone or transfer it by USB. These demonstration builds use a debug signing certificate. Verify the file against the [SHA-256 checksums](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-SHA256.txt) before installing. On Windows, run `Get-FileHash .\Gift-Genie-Demo.apk -Algorithm SHA256` in the download folder, substituting the Standard filename if needed.
-2. Open the APK in **Files → Downloads**. If Android asks for permission, allow this source to install apps, tap **Install**, then turn that permission off again.
-3. Open **GIFT Genie Demo** or **GIFT Genie**. Neither edition requires an account to start.
+Both editions run on Android 5.0 or later and can be installed together. They have separate storage and use a debug signing certificate for demonstration.
 
-**For a presentation**, open **More → Profile → Reset demo data** to regenerate dates and deadlines. This replaces your demo edits. Tap **Genie** and try the library-hours question in airplane mode. Offline answers use local term matching.
+1. Download an APK to your phone or transfer it by USB. Compare its hash with the checksum file. On Windows, run `Get-FileHash .\Gift-Genie-Demo.apk -Algorithm SHA256` in Downloads, substituting the Standard filename if needed.
+2. Open **Files → Downloads**, tap the APK and choose **Install**. If Android requests permission to install from this source, enable it temporarily and turn it off afterward.
+3. In **Demo**, use **More → Profile → Reset demo data** to refresh the dates. Confirming replaces your demo edits. In **Standard**, start as a guest or open **More → Profile → Connect to a server** and enter a trusted API base such as `https://your-host.example/api`.
 
-**For account sync**, open **More → Profile → Connect to a server** in Standard. Enter a trusted HTTPS base URL including the API prefix, such as `https://your-host.example/api`. Leave it blank to use local guides.
+## A day on campus
 
-See the [Android build and rehearsal guide](docs/android-demo.md) for developer setup and a walkthrough.
+### What’s next?
 
-## The next class and the next deadline
-
-Add a weekly class to replace the example week. The dashboard orders upcoming classes by Pakistan time and shows the first two unfinished assignments. Switch between system, light and dark appearance from the top bar.
+The dashboard puts the next class, room and deadlines together in Pakistan time. Open **Classes** to change the weekly timetable. In **Assignments**, filter overdue work, mark a task complete or undo a deletion.
 
 <p align="center">
-  <img src="docs/iphone/dashboard.png" width="300" alt="Next class, Ask Genie and upcoming deadlines">
-  <img src="docs/iphone/dark.png" width="300" alt="Dark dashboard showing the same class and tasks">
+  <img src="docs/iphone/dashboard.png" width="244" alt="Dashboard with the next workshop and two deadlines">
+  <img src="docs/iphone/timetable.png" width="244" alt="Monday classes with rooms and start times">
+  <img src="docs/iphone/assignments.png" width="244" alt="Pending assignments with completion and delete controls">
 </p>
 
-## Plan the week
+### Where did that answer come from?
 
-**Classes** supports all seven days and checks for overlapping sessions. Tap a class to edit it. In **More → Assignments**, add a course and due time, filter overdue items and check off finished work.
+Tap **Genie** and ask “When does the library open on weekdays?” Open **Source · Library guide** to check the quoted passage. Ask a follow-up within one document or bookmark the guide for later. Try “Parking fees?” to see how the demo handles a question its guides cannot answer.
 
 <p align="center">
-  <img src="docs/iphone/timetable.png" width="300" alt="Weekly classes with start times and rooms">
-  <img src="docs/iphone/assignments.png" width="300" alt="Pending assignments sorted by deadline">
+  <img src="docs/iphone/questions.png" width="244" alt="Suggested questions available offline">
+  <img src="docs/iphone/assistant.png" width="244" alt="Weekday opening time with a link to the library guide">
+  <img src="docs/iphone/documents.png" width="244" alt="Four local guides and a bookmarks filter">
 </p>
 
-## Ask Genie and check its sources
+### Can I still reach my target?
 
-Try “When does the library open on weekdays?” with the seeded guides. Open the cited document, narrow the next question to that source or revisit a recent question. Genie extracts a passage and declines when no candidate meets its evidence threshold.
+Set an attendance target for a course to see how many sessions you can miss or how many you need to attend. The GPA planner uses earned and remaining credits to calculate the average you need. In the example, moving from 3.0 to 3.2 with 20 credits left requires a 3.80 average.
 
 <p align="center">
-  <img src="docs/iphone/questions.png" width="300" alt="Suggested questions for the document library">
-  <img src="docs/iphone/assistant.png" width="300" alt="Opening time with a link to the Library guide">
+  <img src="docs/iphone/attendance.png" width="310" alt="Data Structures attendance and a 75 percent target">
+  <img src="docs/iphone/gpa.png" width="310" alt="Required average of 3.80 and credit-weighted semester history">
 </p>
 
-## Attendance and GPA
+### Where do I go, and what changed?
 
-Record one attendance status per course and date. Cancelled and excused sessions do not count. Adjust the personal target to see how many absences you can afford or how many consecutive sessions you need to attend.
-
-The GPA planner estimates the average needed to reach a target and calculates a semester GPA from course credits. Save semester results to track a credit-weighted CGPA. Signed-in users sync saved results to their account.
+Search by room or course, check example academic notices, and review class and assignment reminders in the in-app inbox. Tap a reminder to mark it read. Alerts are in-app only.
 
 <p align="center">
-  <img src="docs/iphone/attendance.png" width="300" alt="Self-reported attendance and personal target">
-  <img src="docs/iphone/gpa.png" width="300" alt="Required average and saved semester history">
+  <img src="docs/iphone/campus.png" width="244" alt="Sample campus directory with teaching blocks and rooms">
+  <img src="docs/iphone/announcements.png" width="244" alt="Registration, library and room notices">
+  <img src="docs/iphone/notifications.png" width="244" alt="Class and assignment reminders in Pakistan time">
 </p>
 
-## Find a guide or a room
+### Make the workspace yours
 
-Search document titles and passage text, bookmark a guide and reopen the cached text after a successful download. Campus finder filters the example directory by room, course, building or facility. Confirm actual locations with the university.
+Open **More** for the full tool list. Edit your profile, switch between light, dark and system appearance, or pull down to refresh. The app remembers your theme and respects reduced-motion preferences.
 
 <p align="center">
-  <img src="docs/iphone/documents.png" width="300" alt="Document search with bookmark controls">
-  <img src="docs/iphone/campus.png" width="300" alt="Example rooms and facilities in the campus directory">
+  <img src="docs/iphone/more.png" width="244" alt="Navigation sheet with secondary tools">
+  <img src="docs/iphone/profile.png" width="244" alt="Sample student profile with demo reset control">
+  <img src="docs/iphone/dark.png" width="244" alt="Dashboard in dark mode">
 </p>
 
-## Reminders and notices
-
-The bell opens in-app reminders. Set the lead time in **Profile** or enter zero to disable new reminders. Tap an item to mark it read. Campus announcements are separate local examples.
-
-<p align="center">
-  <img src="docs/iphone/notifications.png" width="300" alt="Upcoming assignment reminder">
-  <img src="docs/iphone/announcements.png" width="300" alt="Expandable announcements from campus offices">
-</p>
-
-## Guest mode and account sync
-
-Guest work stays on this device. **More → Profile** opens a separate account workspace. Use a unique username and a new password. Signed-in edits are cached locally and retried every minute while the app is open. Use **Sync now** to retry immediately. A stale revision pauses uploads. Review local changes before discarding them in favor of the server copy.
-
-<p align="center">
-  <img src="docs/iphone/more.png" width="300" alt="Mobile menu for planning, campus tools and profile">
-  <img src="docs/iphone/profile.png" width="300" alt="Guest profile and optional account sign-in">
-</p>
-
-Desktop shortcuts follow sidebar order with **Alt+1–9**, **Alt+0** for notifications and **Alt+P** for profile.
-
-[Design decisions](DESIGN.md) · [Product scope](PRODUCT.md) · [Main block photograph from GIFT University](https://gift.edu.pk/images/facilities/banner-main-block.jpg) · [Inter font license](fonts/Inter-OFL.txt)
-
-## Architecture
+## How it works
 
 ```mermaid
-flowchart LR
-  UI[Flutter] <--> Cache[Local preferences]
-  UI <--> API[FastAPI]
-  API --> Auth[Argon2id and expiring sessions]
-  Auth --> Workspace[Revisioned workspace]
-  Workspace --> DB[(PostgreSQL)]
-  Workspace --> Queue[Scheduled reminders]
-  Queue --> Worker[Background worker]
-  Worker --> DB
-  Editor[Authorized ingestion] --> API
-  API --> Jobs[Document jobs]
-  Jobs --> Worker
-  API --> Search[Full text and pgvector]
-  Search --> DB
-  Search --> Evidence[Passage and citations]
-  Evidence --> UI
+flowchart TD
+  App[Flutter · Android and web] <--> Local[Device preferences]
+  App --> Guides[Four offline guides]
+  App <-->|HTTPS · Standard and web| API[FastAPI]
+  API --> Accounts[Sessions and workspace revisions]
+  API --> Search[Hybrid passage retrieval]
+  API --> Jobs[Document ingestion and reminders]
+  Jobs --> Worker[Background worker]
+  Accounts <--> DB[(PostgreSQL + pgvector)]
+  Worker <--> DB
+  Search <--> DB
 ```
 
-- **Sync** uses an owner-scoped JSONB snapshot with a 1,000-entry limit, a row lock, a revision check and a last-operation identifier. Replaying the last upload returns the accepted revision. Concurrent edits require a decision rather than an automatic merge.
-- **Reminders** are scheduled in the same transaction as the snapshot. A worker claims due rows with `SKIP LOCKED`. Class reminders cover the next two weekly occurrences per write. The client also computes reminders locally.
-- **Retrieval** combines PostgreSQL full-text ranks, hashed term vectors and optional MiniLM embeddings using reciprocal rank fusion. Each branch contributes up to 20 candidates. The API checks the top five and returns an exact quote plus source identifiers. No hosted generation service is required.
+**On the device.** [Workspace state](lib/workspace.dart) separates guest work from account data. [Offline search](lib/offline.dart) matches terms against bundled passages and returns a quote or declines to answer. The [API client](lib/api.dart) can fall back to local samples for public queries when the server is unreachable. Account operations require the server.
 
-## Run locally
+**On the server.** [FastAPI](backend/main.py) handles sessions, workspace updates and document jobs. A revision check prevents silent overwrites. Retrying the most recent accepted operation returns its revision. Conflicting edits require a user decision. A worker claims scheduled reminders with `SKIP LOCKED`.
 
-Use Flutter 3.29.3, Dart 3.7.2, Python 3.12 and PostgreSQL 16 with the vector extension. Install Docker Compose or provide a disposable PostgreSQL database. Run these commands in Bash from the repository root.
+**Inside search.** [PostgreSQL retrieval](backend/store.py) combines full-text results, hashed term vectors and optional local MiniLM embeddings using reciprocal rank fusion. Each branch contributes up to 20 candidates. The [answer selector](backend/rag.py) checks the top five and returns a verbatim passage with source identifiers when the evidence is strong enough.
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-export POSTGRES_PASSWORD=$(python -c 'import secrets; print(secrets.token_hex(18))')
-export INGEST_TOKEN=$(python -c 'import secrets; print(secrets.token_hex(32))')
-export DATABASE_URL="postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:55433/postgres"
-docker compose up -d --wait
-flutter pub get
-flutter build web --no-web-resources-cdn --no-tree-shake-icons
-python -m uvicorn backend.site:app --host 127.0.0.1 --port 8000 &
-SERVER_PID=$!
-# Wait for “Application startup complete” before running the seed.
-python -m backend.seed
-```
+## Develop and verify
 
-Visit [the dashboard](http://127.0.0.1:8000) and [API explorer](http://127.0.0.1:8000/api/docs). Keep the generated credentials in a secure local store for subsequent sessions with the same database volume. Stop with `kill "$SERVER_PID"` and `docker compose down`. To run the API alone use `python -m uvicorn backend.main:app` with no /api prefix. For Android supply a reachable HTTPS endpoint via `flutter run --flavor standard --dart-define=GIFT_API_URL=https://your-host.example/api`. Android requires a configured Flutter Android toolchain.
+- [Android toolchain, build commands and offline rehearsal](docs/android-demo.md)
+- [Web client, FastAPI, PostgreSQL, model setup and API routes](docs/development.md)
+- [Design tokens and interaction guidance](DESIGN.md) · [Flutter tests](test) · [Retrieval probes](backend/check_demo.py)
 
-### Optional local semantic search
-
-Before starting the server, install `pip install -r requirements-semantic.txt`. Put [tokenizer.json](https://huggingface.co/Xenova/all-MiniLM-L6-v2/blob/main/tokenizer.json) and [model_quantized.onnx](https://huggingface.co/Xenova/all-MiniLM-L6-v2/blob/main/onnx/model_quantized.onnx) in a directory outside the repository. Rename the latter to `model.onnx` and export `GIFT_MODEL` with that directory’s absolute path. The worker backfills missing 384-dimensional embeddings. Leave the variable unset for lexical and hashed retrieval.
-
-## API guide
-
-| Route under /api | Behavior |
+| v2.0.0 checks | Result |
 | --- | --- |
-| POST /account/register or /account/login | Username and password in exchange for an eight-hour bearer session |
-| GET /sessions, POST /sessions/revoke-others, POST /logout | Count active sessions, revoke other devices or sign out |
-| GET or POST /workspace | Authenticated snapshot, pending reminders and revision checks |
-| GET /places?q= | Search the sample directory |
-| GET /search?q= | Search indexed passages and titles |
-| POST /documents | Requires bearer INGEST_TOKEN. Accepts title and text, returns a content-derived job ID |
-| GET /documents or /documents/{id} | List ready documents or check an ingestion job |
-| POST /ask | Question with optional previous context and document ID |
-| GET /health | Database job counts |
+| Android and web | Both APKs built, passed signature checks and opened on the same emulator in airplane mode. The release web build passed. |
+| Flutter | 13 tests passed. Dart analysis reported no issues. |
+| Backend | Ruff, mypy and API workflow checks passed using a disposable serialized PGlite database for integration tests. |
+| Retrieval | MiniLM-assisted search matched 10 of 10 expected citations or abstentions. The hashed baseline matched 5 of 10. |
 
-## Reproduce the checks
+The retrieval check covers four sample documents and two deliberately unsupported questions. It does not measure accuracy on university records. Android testing used an emulator with intermittent system UI failures. Physical phones, iOS, multi-worker PostgreSQL and institutional integrations remain unverified.
 
-```bash
-dart analyze
-flutter test
-pip install ruff mypy
-ruff check backend
-mypy --check-untyped-defs --ignore-missing-imports backend
-# Only use disposable databases. The checks insert documents and test accounts.
-python -m unittest backend.test_api
-# Run against the four seeded guides after indexing completes.
-TEST_API=http://127.0.0.1:8000/api/ python -m backend.check_demo
-```
+**Privacy.** Device preferences are unencrypted. Server sessions are kept in memory on the client, so sign in again after restarting. Document reads are public. Keep private records out of the sample library.
 
-On the ten [demo questions](backend/check_demo.py) with MiniLM enabled, the first citation or abstention matched the expected outcome **10/10** times. The hashed baseline matched **5/10**. Two probes asked about absent information. This small fixture checks regressions and cannot predict campus-wide accuracy.
-
-## Limits
-
-The local API run used PGlite with pgvector and serialized connections. Both APKs were tested on an Android emulator. Physical Android devices, iOS, multi-worker PostgreSQL and institutional integrations remain unverified. The app provides in-app alerts only. Authentication uses an in-memory client token and requires a fresh sign-in after restart. There is no email recovery or SSO. Cached entries use unencrypted device preferences, so use a private device and synthetic data. Document reads are public. Do not upload private records.
+[Campus photograph · GIFT University](https://gift.edu.pk/images/facilities/banner-main-block.jpg) · [Inter license](fonts/Inter-OFL.txt) · [Roboto license](fonts/Roboto_LICENSE.txt)
