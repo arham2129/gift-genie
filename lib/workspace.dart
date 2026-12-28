@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'offline.dart';
 import 'main.dart' show api, Heading, palette;
 
 typedef RowData = Map<String, dynamic>;
@@ -32,30 +34,40 @@ class Workspace extends ChangeNotifier {
   List<RowData> of(String kind) =>
       rows.where((e) => e['kind'] == kind).toList();
   RowData get profile => of('profile').firstOrNull ?? {};
-  String get cacheKey => 'genie:v1:$user';
+  int generation = 0;
+  String get cacheKey =>
+      demo
+          ? 'genie:demo:v1'
+          : user.isEmpty
+          ? 'genie:v1:'
+          : 'genie:v1:${api.base}:$user';
   Future<dynamic> call(String path, [RowData? payload]) async {
-    final uri = Uri.parse('${api.base}$path');
-    final headers = {
-      'Content-Type': 'application/json',
-      if (token.isNotEmpty) 'Authorization': 'Bearer $token',
-    };
-    final r = await (payload == null
-            ? http.get(uri, headers: headers)
-            : http.post(uri, headers: headers, body: jsonEncode(payload)))
-        .timeout(const Duration(seconds: 12));
-    if (r.statusCode == 409 && path == '/workspace') conflict = true;
-    if (r.statusCode != 200) {
-      final msg = jsonDecode(r.body)['detail'];
-      throw FormatException(
-        msg is String ? msg : 'Check your entries and try again.',
-      );
+    try {
+      return await api.request(path, payload, token);
+    } on FormatException catch (e) {
+      if (path == '/workspace' && e.message.contains('another device'))
+        conflict = true;
+      rethrow;
     }
-    return jsonDecode(utf8.decode(r.bodyBytes));
+  }
+
+  void seed({bool reset = false}) {
+    if (!demo ||
+        user.isNotEmpty ||
+        (!reset && (prefs?.containsKey(cacheKey) == true || rows.isNotEmpty)))
+      return;
+    rows = fixtures(DateTime.now());
+    alerts = [];
+    operation = '';
+    generation++;
+    persist();
   }
 
   Future<void> init() async {
     prefs = await SharedPreferences.getInstance();
+    if (!demo) api.setServer(prefs!.getString('server') ?? api.base);
     restore();
+    seed();
     places = List<RowData>.from(jsonDecode(prefs!.getString('places') ?? '[]'));
     unawaited(refreshPlaces());
     Timer.periodic(const Duration(minutes: 1), (_) {
@@ -66,8 +78,9 @@ class Workspace extends ChangeNotifier {
 
   Future<void> refreshPlaces() async {
     try {
-      places = List<RowData>.from(await call('/places'));
-      await prefs?.setString('places', jsonEncode(places));
+      final results = List<RowData>.from(await call('/places'));
+      if (!api.local || places.isEmpty) places = results;
+      if (!api.local) await prefs?.setString('places', jsonEncode(places));
       notifyListeners();
     } catch (_) {
       notifyListeners();
@@ -361,6 +374,7 @@ Future<void> edit(BuildContext context, String kind, [RowData? old]) async {
                       if (kind == 'grade') e['credits'] = cr;
                     }
                     desk.save(e);
+                    feedback(context, 'Saved');
                     Navigator.pop(c);
                   },
                   child: const Text('Save'),
@@ -391,7 +405,22 @@ class _StudentState extends State<StudentPage> {
   }
 
   Future<void> authenticate(String action) async {
-    setState(() => working = true);
+    if (action != 'logout' &&
+        (!RegExp(
+              r'^[a-z0-9_]{3,32}$',
+            ).hasMatch(name.text.trim().toLowerCase()) ||
+            pass.text.length < 10 ||
+            pass.text.length > 128)) {
+      setState(
+        () =>
+            error = 'Use a valid username and a password of 10–128 characters.',
+      );
+      return;
+    }
+    setState(() {
+      working = true;
+      error = '';
+    });
     try {
       if (action == 'logout') {
         await desk.logout();
@@ -467,12 +496,18 @@ class _StudentState extends State<StudentPage> {
               contentPadding: EdgeInsets.zero,
               leading: Checkbox(
                 value: e['done'] == true,
-                onChanged: (v) => desk.save({...e, 'done': v}),
+                onChanged: (v) {
+                  desk.save({...e, 'done': v});
+                  feedback(
+                    context,
+                    v == true ? 'Assignment completed' : 'Assignment reopened',
+                  );
+                },
               ),
               title: Text(e['title']),
               subtitle: Text("${e['detail'] ?? ''}\n${stamp(e['due'])} PKT"),
               onTap: () => edit(context, 'task', e),
-              trailing: remove(e),
+              trailing: remove(context, e),
             ),
         ],
         if (page == 7) ...[
@@ -571,7 +606,7 @@ class _StudentState extends State<StudentPage> {
               ListTile(
                 title: Text(e['id'].split(':').last),
                 subtitle: Text(e['detail']),
-                trailing: remove(e),
+                trailing: remove(context, e),
               ),
           ],
         ],
@@ -647,44 +682,91 @@ class _StudentState extends State<StudentPage> {
             label: const Text('Edit profile'),
           ),
           const Divider(height: 36),
-          if (desk.user.isEmpty) ...[
-            const Heading('Sync across devices'),
+          if (demo) ...[
+            const Heading('Offline demo'),
             const Text(
-              'Guest work stays on this device. Sign in to open a separate workspace. Use a private device for cached data.',
+              'This sample workspace stays on this device. Reset to regenerate the schedule and deadlines for today.',
             ),
-            const SizedBox(height: 18),
-            TextField(
-              controller: name,
-              decoration: const InputDecoration(
-                labelText: 'Username',
-                helperText: '3–32 letters, numbers or underscores',
-              ),
+            OutlinedButton(
+              onPressed: () async {
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder:
+                      (c) => AlertDialog(
+                        title: const Text('Reset demo data?'),
+                        content: const Text(
+                          'This replaces your changes with fresh sample data.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(c),
+                            child: const Text('Cancel'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.pop(c, true),
+                            child: const Text('Reset'),
+                          ),
+                        ],
+                      ),
+                );
+                if (ok == true && context.mounted) {
+                  feedback(context, 'Demo restored');
+                  desk.seed(reset: true);
+                }
+              },
+              child: const Text('Reset demo data'),
             ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: pass,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Password',
-                helperText: 'At least 10 characters',
-              ),
-            ),
-            if (error.isNotEmpty)
-              Text(error, style: TextStyle(color: palette(context).error)),
-            const SizedBox(height: 18),
-            Wrap(
-              spacing: 8,
-              children: [
-                FilledButton(
-                  onPressed: working ? null : () => authenticate('login'),
-                  child: const Text('Sign in'),
+          ] else if (desk.user.isEmpty) ...[
+            if (!kIsWeb)
+              OutlinedButton(
+                onPressed: working ? null : () => configure(context),
+                child: Text(
+                  api.localOnly ? 'Connect to a server' : 'Change API server',
                 ),
-                TextButton(
-                  onPressed: working ? null : () => authenticate('register'),
-                  child: const Text('Create account'),
+              ),
+            if (api.localOnly)
+              const Text(
+                'Local guides are available. Connect to enable account sync.',
+              ),
+            if (!api.localOnly || kIsWeb) ...[
+              const Heading('Sync across devices'),
+              const Text(
+                'Guest work stays on this device. Sign in to open a separate workspace. Use a private device for cached data.',
+              ),
+              const SizedBox(height: 18),
+              TextField(
+                controller: name,
+                decoration: const InputDecoration(
+                  labelText: 'Username',
+                  helperText: '3–32 letters, numbers or underscores',
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: pass,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'Password',
+                  helperText: 'At least 10 characters',
+                ),
+              ),
+              if (error.isNotEmpty)
+                Text(error, style: TextStyle(color: palette(context).error)),
+              const SizedBox(height: 18),
+              Wrap(
+                spacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: working ? null : () => authenticate('login'),
+                    child: const Text('Sign in'),
+                  ),
+                  TextButton(
+                    onPressed: working ? null : () => authenticate('register'),
+                    child: const Text('Create account'),
+                  ),
+                ],
+              ),
+            ],
           ] else ...[
             Text('@${desk.user} · ${desk.status}'),
             if (desk.operation.isNotEmpty)
@@ -761,9 +843,23 @@ class _StudentState extends State<StudentPage> {
   }
 }
 
-Widget remove(RowData e) => IconButton(
+Widget remove(BuildContext context, RowData e) => IconButton(
   tooltip: 'Remove ${e['title']}',
-  onPressed: () => desk.save(e, remove: true),
+  onPressed: () {
+    final key = desk.cacheKey;
+    final generation = desk.generation;
+    desk.save(e, remove: true);
+    feedback(
+      context,
+      'Removed ${e['title']}',
+      undo: () {
+        if (key == desk.cacheKey &&
+            generation == desk.generation &&
+            !desk.rows.any((r) => r['id'] == e['id']))
+          desk.save(e);
+      },
+    );
+  },
   icon: const Icon(Icons.delete_outline),
 );
 
@@ -791,7 +887,7 @@ class GradeHistory extends StatelessWidget {
             title: Text(e['title']),
             subtitle: Text("${e['credits']} credits · GPA ${e['value']}"),
             onTap: () => edit(context, 'grade', e),
-            trailing: remove(e),
+            trailing: remove(context, e),
           ),
         TextButton.icon(
           onPressed: () => edit(context, 'grade'),
@@ -806,4 +902,83 @@ class GradeHistory extends StatelessWidget {
       ],
     );
   }
+}
+
+void feedback(BuildContext c, String message, {VoidCallback? undo}) {
+  HapticFeedback.selectionClick();
+  ScaffoldMessenger.of(c)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(message, maxLines: 2, overflow: TextOverflow.ellipsis),
+        action:
+            undo == null
+                ? null
+                : SnackBarAction(label: 'Undo', onPressed: undo),
+      ),
+    );
+}
+
+Future<void> configure(BuildContext context) async {
+  String url = api.base;
+  String error = '';
+  final server = await showDialog<String>(
+    context: context,
+    builder:
+        (c) => StatefulBuilder(
+          builder:
+              (c, set) => AlertDialog(
+                scrollable: true,
+                title: const Text('API server'),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text(
+                      'Only use an HTTPS server you trust. Include the API path. Leave blank for local guides.',
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      initialValue: url,
+                      keyboardType: TextInputType.url,
+                      onChanged: (v) => url = v.trim(),
+                      decoration: InputDecoration(
+                        labelText: 'https://host/api',
+                        errorText: error.isEmpty ? null : error,
+                      ),
+                    ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(c),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    onPressed: () {
+                      final uri = Uri.tryParse(url);
+                      if (url.isNotEmpty &&
+                          (uri == null ||
+                              uri.scheme != 'https' ||
+                              uri.host.isEmpty ||
+                              uri.userInfo.isNotEmpty ||
+                              uri.hasQuery ||
+                              uri.hasFragment)) {
+                        set(() => error = 'Use an HTTPS API URL.');
+                        return;
+                      }
+                      Navigator.pop(c, url.replaceFirst(RegExp(r'/+$'), ''));
+                    },
+                    child: const Text('Save'),
+                  ),
+                ],
+              ),
+        ),
+  );
+  if (server == null || !context.mounted) return;
+  api.setServer(server);
+  desk.generation++;
+  desk.places = [];
+  desk.persist();
+  await desk.prefs?.setString('server', server);
+  await desk.refreshPlaces();
 }

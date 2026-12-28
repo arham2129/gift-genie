@@ -70,16 +70,26 @@ class _AssistantState extends State<Assistant> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Heading('Ask the document library'),
+      ValueListenableBuilder<bool>(
+        valueListenable: api.offline,
+        builder:
+            (c, offline, _) =>
+                offline
+                    ? const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: Text('Offline search · Sample guides only'),
+                    )
+                    : const SizedBox.shrink(),
+      ),
       if (document != null)
         InputChip(
           label: const Text('Selected document'),
           onDeleted: () => setState(() => document = null),
         ),
-      const Text(
-        'Genie searches indexed passages and cites the document it finds.',
-      ),
+      const Text('Open a source to check the exact passage.'),
       const SizedBox(height: 24),
       TextField(
+        textInputAction: TextInputAction.search,
         controller: field,
         readOnly: busy,
         maxLength: 500,
@@ -95,7 +105,9 @@ class _AssistantState extends State<Assistant> {
         label: const Text('Ask Genie'),
       ),
       const SizedBox(height: 20),
-      SizedBox(height: 4, child: busy ? const LinearProgressIndicator() : null),
+      if (busy) const LoadingRows(),
+      if (result.startsWith('Could not reach'))
+        TextButton(onPressed: ask, child: const Text('Retry question')),
       if (result.isEmpty && !busy) ...[
         const SizedBox(height: 14),
         LayoutBuilder(
@@ -223,7 +235,7 @@ class _AssistantState extends State<Assistant> {
                 onTap: () {
                   field.text = e['title'];
                 },
-                trailing: remove(e),
+                trailing: remove(context, e),
               ),
           ],
         ),
@@ -234,7 +246,7 @@ class _AssistantState extends State<Assistant> {
 class Documents extends StatefulWidget {
   const Documents({super.key});
   @override
-  State<Documents> createState() => _DocumentsState();
+  State<Documents> createState() => DocumentsState();
 }
 
 Future<dynamic> cached(String path) async {
@@ -305,11 +317,20 @@ void openDoc(BuildContext context, String id, String title, String? quote) {
   );
 }
 
-class _DocumentsState extends State<Documents> {
+class DocumentsState extends State<Documents> {
   late Future<dynamic> data = api.request('/documents');
   Timer? timer;
   bool saved = false;
   String query = '';
+  Future<void> reload() async {
+    search();
+    try {
+      await data;
+    } catch (_) {
+      /* FutureBuilder presents retry. */
+    }
+  }
+
   void search() {
     setState(
       () =>
@@ -332,6 +353,17 @@ class _DocumentsState extends State<Documents> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Heading('Campus library'),
+      ValueListenableBuilder<bool>(
+        valueListenable: api.offline,
+        builder:
+            (c, offline, _) =>
+                offline
+                    ? const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: Text('Offline · Sample guides and saved copies'),
+                    )
+                    : const SizedBox.shrink(),
+      ),
       TextField(
         onChanged: (s) {
           query = s.trim();
@@ -356,7 +388,7 @@ class _DocumentsState extends State<Documents> {
               onPressed: search,
               child: const Text('Library unavailable. Retry'),
             );
-          if (!saved && !s.hasData) return const LinearProgressIndicator();
+          if (!saved && !s.hasData) return const LoadingRows();
           final rows =
               saved
                   ? desk
@@ -368,7 +400,12 @@ class _DocumentsState extends State<Documents> {
                       )
                       .toList()
                   : s.data as List;
-          if (rows.isEmpty) return const Text('No matching documents.');
+          if (rows.isEmpty)
+            return Text(
+              saved
+                  ? 'Bookmark a guide to find it here.'
+                  : 'No matches. Try a shorter search.',
+            );
           return Column(
             children: [
               for (final e in rows)
@@ -637,4 +674,30 @@ class _CampusLines extends CustomPainter {
 
   @override
   bool shouldRepaint(_CampusLines oldDelegate) => oldDelegate.color != color;
+}
+
+class LoadingRows extends StatelessWidget {
+  const LoadingRows({super.key});
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    label: 'Loading',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final width in [1.0, .8, .55])
+          FractionallySizedBox(
+            widthFactor: width,
+            child: Container(
+              height: 14,
+              margin: const EdgeInsets.symmetric(vertical: 7),
+              decoration: BoxDecoration(
+                color: palette(context).primaryContainer,
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
 }

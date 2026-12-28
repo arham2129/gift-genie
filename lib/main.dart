@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'api.dart';
+import 'offline.dart';
 import 'tools.dart';
 
 import 'workspace.dart';
@@ -29,6 +30,14 @@ ThemeData university(Brightness b) {
   );
   return ThemeData(
     fontFamily: 'Inter',
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    visualDensity: VisualDensity.standard,
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(minimumSize: const Size(48, 48)),
+    ),
     colorScheme: scheme,
     scaffoldBackgroundColor:
         dark ? const Color(0xff091728) : const Color(0xfff3f6fb),
@@ -36,6 +45,7 @@ ThemeData university(Brightness b) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 48),
+        tapTargetSize: MaterialTapTargetSize.padded,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     ),
@@ -103,7 +113,10 @@ class Genie extends StatefulWidget {
 }
 
 class _GenieState extends State<Genie> {
-  ThemeMode mode = ThemeMode.system;
+  ThemeMode mode = ThemeMode.values.firstWhere(
+    (m) => m.name == desk.prefs?.getString('appearance'),
+    orElse: () => ThemeMode.system,
+  );
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
@@ -111,7 +124,28 @@ class _GenieState extends State<Genie> {
     theme: university(Brightness.light),
     darkTheme: university(Brightness.dark),
     themeMode: mode,
-    home: Desk(mode: mode, change: (v) => setState(() => mode = v)),
+    builder:
+        (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (Theme.of(context).brightness == Brightness.dark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark)
+              .copyWith(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: Theme.of(context).colorScheme.surface,
+              ),
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: child,
+          ),
+        ),
+    home: Desk(
+      mode: mode,
+      change: (v) {
+        desk.prefs?.setString('appearance', v.name);
+        setState(() => mode = v);
+      },
+    ),
   );
 }
 
@@ -129,7 +163,45 @@ class _DeskState extends State<Desk> {
   final rootFocus = FocusNode();
   final scroll = ScrollController();
   final visited = <int>{0};
-  void go(int i) {
+  final history = <int>[];
+  GlobalKey<DocumentsState> docs = GlobalKey<DocumentsState>();
+  String identity = '';
+  void back() {
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      return;
+    }
+    if (page != 0)
+      go(history.isEmpty ? 0 : history.removeLast(), returning: true);
+  }
+
+  Future<void> reload() async {
+    await Future.wait([
+      desk.refreshPlaces(),
+      desk.sync(),
+      if (page == 4 && docs.currentState != null) docs.currentState!.reload(),
+    ]);
+    if (mounted)
+      feedback(
+        context,
+        api.local
+            ? 'Using offline guides'
+            : desk.status.isEmpty
+            ? 'Refreshed'
+            : desk.status,
+      );
+  }
+
+  void go(int i, {bool returning = false}) {
+    if (page != i && !returning) {
+      if (i == 0) {
+        history.clear();
+      } else {
+        history.remove(i);
+        history.add(page);
+      }
+      HapticFeedback.selectionClick();
+    }
     rootFocus.requestFocus();
     if (scroll.hasClients) scroll.jumpTo(0);
     setState(() {
@@ -143,6 +215,12 @@ class _DeskState extends State<Desk> {
     super.initState();
     desk.addListener(refresh);
     HardwareKeyboard.instance.addHandler(_navigate);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    precacheImage(const AssetImage('campus.jpg'), context, onError: (_, __) {});
   }
 
   void refresh() {
@@ -299,193 +377,253 @@ class _DeskState extends State<Desk> {
               ),
           ],
     );
+    final current = '${desk.user}:${desk.generation}';
+    if (current != identity) {
+      docs = GlobalKey<DocumentsState>();
+      identity = current;
+    }
     final panes = [
       Dashboard(go),
-      Assistant(key: ValueKey(desk.user)),
-      Schedule(key: ValueKey(desk.user)),
+      Assistant(key: ValueKey(current)),
+      Schedule(key: ValueKey(current)),
       const News(),
-      Documents(key: ValueKey(desk.user)),
-      Planner(key: ValueKey(desk.user)),
+      Documents(key: docs),
+      Planner(key: ValueKey(current)),
       for (int i = 6; i < labels.length; i++)
-        StudentPage(i, key: ValueKey('${desk.user}:$i')),
+        StudentPage(i, key: ValueKey('$current:$i')),
     ];
-    return Focus(
-      focusNode: rootFocus,
-      autofocus: true,
-      child: Scaffold(
-        bottomNavigationBar:
-            wide
-                ? null
-                : SafeArea(
-                  child: Material(
-                    color: colors.surface,
-                    child: Row(
-                      children: [
-                        for (int i = 0; i < 4; i++)
-                          Expanded(
-                            child: Semantics(
-                              selected: i == page || (i == 3 && page > 3),
-                              button: true,
-                              child: InkWell(
-                                onTap: () async {
-                                  if (i < 3) {
-                                    go(i);
-                                    return;
-                                  }
-                                  final dest = await showModalBottomSheet<int>(
-                                    context: context,
-                                    showDragHandle: true,
-                                    isScrollControlled: true,
-                                    constraints: BoxConstraints(
-                                      maxHeight:
-                                          MediaQuery.sizeOf(context).height *
-                                          .85,
+    return PopScope<Object?>(
+      canPop: page == 0,
+      onPopInvokedWithResult: (popped, result) {
+        if (!popped) back();
+      },
+      child: Focus(
+        focusNode: rootFocus,
+        autofocus: true,
+        child: Scaffold(
+          bottomNavigationBar:
+              wide
+                  ? null
+                  : SafeArea(
+                    child: Material(
+                      color: colors.surface,
+                      child: Row(
+                        children: [
+                          for (int i = 0; i < 4; i++)
+                            Expanded(
+                              child: Semantics(
+                                selected: i == page || (i == 3 && page > 3),
+                                button: true,
+                                child: InkWell(
+                                  onTap: () async {
+                                    if (i < 3) {
+                                      go(i);
+                                      return;
+                                    }
+                                    final dest = await showModalBottomSheet<
+                                      int
+                                    >(
+                                      context: context,
+                                      showDragHandle: true,
+                                      isScrollControlled: true,
+                                      constraints: BoxConstraints(
+                                        maxHeight:
+                                            MediaQuery.sizeOf(context).height *
+                                            .85,
+                                      ),
+                                      builder:
+                                          (c) => SafeArea(
+                                            child: ListView(
+                                              shrinkWrap: true,
+                                              children: [
+                                                for (
+                                                  int j = 3;
+                                                  j < labels.length;
+                                                  j++
+                                                )
+                                                  ListTile(
+                                                    leading: Icon(icons[j]),
+                                                    title: Text(labels[j]),
+                                                    onTap:
+                                                        () =>
+                                                            Navigator.pop(c, j),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                    );
+                                    if (mounted && dest != null) go(dest);
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 11,
                                     ),
-                                    builder:
-                                        (c) => SafeArea(
-                                          child: ListView(
-                                            shrinkWrap: true,
-                                            children: [
-                                              for (
-                                                int j = 3;
-                                                j < labels.length;
-                                                j++
-                                              )
-                                                ListTile(
-                                                  leading: Icon(icons[j]),
-                                                  title: Text(labels[j]),
-                                                  onTap:
-                                                      () => Navigator.pop(c, j),
-                                                ),
-                                            ],
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          i == 3 ? Icons.more_horiz : icons[i],
+                                          color:
+                                              i == page.clamp(0, 3)
+                                                  ? colors.primary
+                                                  : colors.onSurfaceVariant,
+                                        ),
+                                        Text(
+                                          [
+                                            'Home',
+                                            'Genie',
+                                            'Classes',
+                                            'More',
+                                          ][i],
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight:
+                                                i == page.clamp(0, 3)
+                                                    ? FontWeight.bold
+                                                    : FontWeight.normal,
                                           ),
                                         ),
-                                  );
-                                  if (mounted && dest != null) go(dest);
-                                },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 11,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        i == 3 ? Icons.more_horiz : icons[i],
-                                        color:
-                                            i == page.clamp(0, 3)
-                                                ? colors.primary
-                                                : colors.onSurfaceVariant,
-                                      ),
-                                      Text(
-                                        ['Home', 'Genie', 'Classes', 'More'][i],
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight:
-                                              i == page.clamp(0, 3)
-                                                  ? FontWeight.bold
-                                                  : FontWeight.normal,
-                                        ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-        body: SafeArea(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (wide) SizedBox(width: collapsed ? 78 : 244, child: nav),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scroll,
-                  child: Center(
-                    child: Container(
-                      constraints: const BoxConstraints(maxWidth: 1160),
-                      padding: EdgeInsets.all(wide ? 36 : 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  desk.user.isEmpty
-                                      ? 'GIFT University   /   Guest'
-                                      : 'GIFT University   /   ${desk.user}',
-                                  style: TextStyle(
-                                    color: colors.onSurfaceVariant,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                tooltip: 'Notifications',
-                                onPressed: () => go(9),
-                                icon: Badge(
-                                  isLabelVisible: desk.inbox.any(desk.unread),
-                                  child: const Icon(
-                                    Icons.notifications_outlined,
-                                  ),
-                                ),
-                              ),
-                              theme,
-                            ],
-                          ),
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              labels[page],
-                              style: const TextStyle(
-                                fontSize: 32,
-                                letterSpacing: -.9,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          for (int i = 0; i < panes.length; i++)
-                            if (visited.contains(i))
-                              Offstage(
-                                key: ValueKey(i),
-                                offstage: page != i,
-                                child: TickerMode(
-                                  enabled: page == i,
-                                  child: TweenAnimationBuilder<double>(
-                                    duration: Duration(
-                                      milliseconds: reduced ? 0 : 180,
-                                    ),
-                                    tween: Tween(
-                                      begin: reduced ? 1 : .84,
-                                      end: page == i ? 1 : .84,
-                                    ),
-                                    builder:
-                                        (context, v, child) =>
-                                            Opacity(opacity: v, child: child),
-                                    child: ExcludeFocus(
-                                      excluding: page != i,
-                                      child:
-                                          i == 0
-                                              ? panes[i]
-                                              : Panel(child: panes[i]),
-                                    ),
-                                  ),
-                                ),
-                              ),
                         ],
                       ),
                     ),
                   ),
+          body: SafeArea(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (wide) SizedBox(width: collapsed ? 78 : 244, child: nav),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: reload,
+                    notificationPredicate:
+                        (n) => n.depth == 0 && [0, 4, 8, 9].contains(page),
+                    child: SingleChildScrollView(
+                      keyboardDismissBehavior:
+                          ScrollViewKeyboardDismissBehavior.onDrag,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      controller: scroll,
+                      child: Center(
+                        child: Container(
+                          constraints: const BoxConstraints(maxWidth: 1160),
+                          padding: EdgeInsets.all(wide ? 36 : 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Row(
+                                children: [
+                                  if (page != 0) BackButton(onPressed: back),
+                                  Expanded(
+                                    child: ValueListenableBuilder<bool>(
+                                      valueListenable: api.offline,
+                                      builder:
+                                          (context, offline, _) => Text(
+                                            demo
+                                                ? 'GIFT Genie · Offline demo'
+                                                : offline
+                                                ? 'GIFT Genie · Local guides'
+                                                : desk.user.isEmpty
+                                                ? 'GIFT University · Guest'
+                                                : 'GIFT University · ${desk.user}',
+                                            style: TextStyle(
+                                              color: colors.onSurfaceVariant,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Notifications',
+                                    onPressed: () => go(9),
+                                    icon: Badge(
+                                      isLabelVisible: desk.inbox.any(
+                                        desk.unread,
+                                      ),
+                                      child: const Icon(
+                                        Icons.notifications_outlined,
+                                      ),
+                                    ),
+                                  ),
+                                  theme,
+                                ],
+                              ),
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  labels[page],
+                                  style: const TextStyle(
+                                    fontSize: 32,
+                                    letterSpacing: -.9,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (desk.user.isNotEmpty &&
+                                  (desk.operation.isNotEmpty ||
+                                      desk.conflict ||
+                                      desk.status.contains('expired')))
+                                TextButton.icon(
+                                  onPressed: () => go(10),
+                                  icon: const Icon(Icons.cloud_off_outlined),
+                                  label: Text(
+                                    desk.status.isEmpty
+                                        ? 'Sync pending'
+                                        : desk.status,
+                                  ),
+                                ),
+                              const SizedBox(height: 24),
+                              for (int i = 0; i < panes.length; i++)
+                                if (visited.contains(i))
+                                  Offstage(
+                                    key: ValueKey(i),
+                                    offstage: page != i,
+                                    child: TickerMode(
+                                      enabled: page == i,
+                                      child: TweenAnimationBuilder<double>(
+                                        duration: Duration(
+                                          milliseconds: reduced ? 0 : 180,
+                                        ),
+                                        tween: Tween(
+                                          begin: reduced ? 1 : .84,
+                                          end: page == i ? 1 : .84,
+                                        ),
+                                        builder:
+                                            (context, v, child) =>
+                                                Transform.translate(
+                                                  offset: Offset(
+                                                    0,
+                                                    reduced ? 0 : (1 - v) * 40,
+                                                  ),
+                                                  child: Opacity(
+                                                    opacity: reduced ? 1 : v,
+                                                    child: child,
+                                                  ),
+                                                ),
+                                        child: ExcludeFocus(
+                                          excluding: page != i,
+                                          child:
+                                              i == 0
+                                                  ? panes[i]
+                                                  : Panel(child: panes[i]),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -687,14 +825,22 @@ class Dashboard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            if (desk.tasks.any((e) => e['done'] != true)) ...[
+            if (desk.tasks.any(
+              (e) =>
+                  e['done'] != true &&
+                  e['due'] >= DateTime.now().millisecondsSinceEpoch,
+            )) ...[
               Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Heading('Upcoming deadlines'),
                     for (final e in desk.tasks
-                        .where((e) => e['done'] != true)
+                        .where(
+                          (e) =>
+                              e['done'] != true &&
+                              e['due'] >= DateTime.now().millisecondsSinceEpoch,
+                        )
                         .take(2))
                       ListTile(
                         contentPadding: EdgeInsets.zero,
@@ -875,13 +1021,11 @@ class _ScheduleState extends State<Schedule> {
               "${clock(e['start'])} – ${clock(e['end'])} PKT\n${e['detail'] ?? ''}",
             ),
             onTap: () => edit(context, 'class', e),
-            trailing: remove(e),
+            trailing: remove(context, e),
           ),
       ],
     ],
   );
 }
 
-const api = CampusApi(
-  String.fromEnvironment('GIFT_API_URL', defaultValue: '/api'),
-);
+final api = CampusApi();

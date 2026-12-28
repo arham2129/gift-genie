@@ -4,6 +4,25 @@ A Flutter planner for GIFT University students. Check where to go next, keep tra
 
 **Independent demo.** The timetable, rooms, notices, grades and documents shown here are examples. Use guest mode to explore without creating an account. Never enter university credentials.
 
+## Install on Android
+
+Choose one APK from the [Android v2.0.0 release](https://github.com/arham2129/gift-genie/releases/tag/v2.0.0). Both editions can be installed side by side on Android 5.0 or newer.
+
+| Edition | Best for |
+| --- | --- |
+| [Demo APK](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Demo.apk) | Presentations without Wi-Fi. Includes a populated student workspace and four searchable guides with source citations. |
+| [Standard APK](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Standard.apk) | Your own local planner. Connect a compatible HTTPS backend to sign in and sync. |
+
+1. Download the APK on your phone or transfer it by USB. These demonstration builds use a debug signing certificate. Verify the file against the [SHA-256 checksums](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-SHA256.txt) before installing. On Windows, run `Get-FileHash .\Gift-Genie-Demo.apk -Algorithm SHA256` in the download folder, substituting the Standard filename if needed.
+2. Open the APK in **Files → Downloads**. If Android asks for permission, allow this source to install apps, tap **Install**, then turn that permission off again.
+3. Open **GIFT Genie Demo** or **GIFT Genie**. Neither edition requires an account to start.
+
+**For a presentation**, open **More → Profile → Reset demo data** to regenerate dates and deadlines. This replaces your demo edits. Tap **Genie** and try the library-hours question in airplane mode. Offline answers use local term matching.
+
+**For account sync**, open **More → Profile → Connect to a server** in Standard. Enter a trusted HTTPS base URL including the API prefix, such as `https://your-host.example/api`. Leave it blank to use local guides.
+
+See the [Android build and rehearsal guide](docs/android-demo.md) for developer setup and a walkthrough.
+
 ## The next class and the next deadline
 
 Add a weekly class to replace the example week. The dashboard orders upcoming classes by Pakistan time and shows the first two unfinished assignments. Switch between system, light and dark appearance from the top bar.
@@ -118,7 +137,7 @@ SERVER_PID=$!
 python -m backend.seed
 ```
 
-Visit [the dashboard](http://127.0.0.1:8000) and [API explorer](http://127.0.0.1:8000/api/docs). Keep the generated credentials in a secure local store for subsequent sessions with the same database volume. Stop with `kill "$SERVER_PID"` and `docker compose down`. To run the API alone use `python -m uvicorn backend.main:app` with no /api prefix. For Android supply a reachable HTTPS endpoint via `flutter run --dart-define=GIFT_API_URL=https://your-host.example/api`. Android requires a configured Flutter Android toolchain.
+Visit [the dashboard](http://127.0.0.1:8000) and [API explorer](http://127.0.0.1:8000/api/docs). Keep the generated credentials in a secure local store for subsequent sessions with the same database volume. Stop with `kill "$SERVER_PID"` and `docker compose down`. To run the API alone use `python -m uvicorn backend.main:app` with no /api prefix. For Android supply a reachable HTTPS endpoint via `flutter run --flavor standard --dart-define=GIFT_API_URL=https://your-host.example/api`. Android requires a configured Flutter Android toolchain.
 
 ### Optional local semantic search
 
@@ -156,4 +175,4 @@ On the ten [demo questions](backend/check_demo.py) with MiniLM enabled, the firs
 
 ## Limits
 
-The local API run used PGlite with pgvector and serialized connections. Multi-worker PostgreSQL behavior, native Android and iOS, and institutional integrations remain unverified. The app provides in-app alerts only. Authentication uses an in-memory client token and requires a fresh sign-in after restart. There is no email recovery or SSO. Cached entries use unencrypted device preferences, so use a private device and synthetic data. Document reads are public. Do not upload private records.
+The local API run used PGlite with pgvector and serialized connections. Both APKs were tested on an Android emulator. Physical Android devices, iOS, multi-worker PostgreSQL and institutional integrations remain unverified. The app provides in-app alerts only. Authentication uses an in-memory client token and requires a fresh sign-in after restart. There is no email recovery or SSO. Cached entries use unencrypted device preferences, so use a private device and synthetic data. Document reads are public. Do not upload private records.

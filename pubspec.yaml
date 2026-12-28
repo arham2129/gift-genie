@@ -9,6 +9,7 @@ dependencies:
     sdk: flutter
   http: ^1.2.2
   shared_preferences: 2.5.3
+  shared_preferences_android: 2.4.10
 dev_dependencies:
   flutter_test:
     sdk: flutter
