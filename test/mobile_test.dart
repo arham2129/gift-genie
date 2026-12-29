@@ -21,6 +21,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Genie'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Guides'));
+    await tester.pumpAndSettle();
     final example = find.text('When does the library open on weekdays?');
     await tester.ensureVisible(example);
     await tester.tap(example);

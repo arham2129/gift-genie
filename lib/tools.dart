@@ -3,13 +3,13 @@ import 'workspace.dart';
 import 'dart:async';
 import 'main.dart' show api, Heading, palette;
 
-class Assistant extends StatefulWidget {
-  const Assistant({super.key});
+class Guide extends StatefulWidget {
+  const Guide({super.key});
   @override
-  State<Assistant> createState() => _AssistantState();
+  State<Guide> createState() => _GuideState();
 }
 
-class _AssistantState extends State<Assistant> {
+class _GuideState extends State<Guide> {
   final field = TextEditingController();
   String result = '';
   List refs = [];

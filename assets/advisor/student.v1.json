@@ -1,0 +1,133 @@
+{
+  "mode": "demo",
+  "program": "BSCS",
+  "intake": "Fall 2026",
+  "term": 5,
+  "profile": "Ayesha Khan",
+  "cgpa": 3.5,
+  "fees": {
+    "tuition": 144000,
+    "lab": 8000,
+    "services": 5000
+  },
+  "transcript": [
+    {
+      "code": "CS101",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "MA101",
+      "grade": "B",
+      "earned": true
+    },
+    {
+      "code": "EN101",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "PH101",
+      "grade": "B",
+      "earned": true
+    },
+    {
+      "code": "GE101",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "CS102",
+      "grade": "B",
+      "earned": true
+    },
+    {
+      "code": "MA102",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "CS103",
+      "grade": "B",
+      "earned": true
+    },
+    {
+      "code": "EN102",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "GE102",
+      "grade": "B",
+      "earned": true
+    },
+    {
+      "code": "CS201",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "CS202",
+      "grade": "B",
+      "earned": true
+    },
+    {
+      "code": "MA201",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "CS203",
+      "grade": "B",
+      "earned": true
+    },
+    {
+      "code": "GE201",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "CS204",
+      "grade": "B",
+      "earned": true
+    },
+    {
+      "code": "CS205",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "CS206",
+      "grade": "B",
+      "earned": true
+    },
+    {
+      "code": "MA202",
+      "grade": "A",
+      "earned": true
+    },
+    {
+      "code": "GE202",
+      "grade": "B",
+      "earned": true
+    }
+  ],
+  "enrolled": [
+    {
+      "code": "CS301",
+      "faculty": "Dr Sara Malik"
+    },
+    {
+      "code": "CS302",
+      "faculty": "Mr Bilal Ali"
+    }
+  ],
+  "offered": [
+    "CS301",
+    "CS302",
+    "CS303",
+    "EL301",
+    "GE301"
+  ],
+  "roadmapVersion": "bscs-sample-v1"
+}

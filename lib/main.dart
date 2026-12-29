@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'api.dart';
+import 'advisor_view.dart';
 import 'offline.dart';
 import 'tools.dart';
 
@@ -59,7 +60,7 @@ ThemeData university(Brightness b) {
 
 const labels = [
   'Dashboard',
-  'AI assistant',
+  'Batch advisor',
   'Timetable',
   'Announcements',
   'Documents',
@@ -801,7 +802,7 @@ class Dashboard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Ask Genie',
+                              'Ask your batch advisor',
                               style: TextStyle(
                                 color: colors.onPrimaryContainer,
                                 fontWeight: FontWeight.bold,
@@ -810,7 +811,7 @@ class Dashboard extends StatelessWidget {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'Find an answer in campus documents.',
+                              'Check credits, course rules, fees and appeals.',
                               style: TextStyle(
                                 color: colors.onPrimaryContainer,
                               ),

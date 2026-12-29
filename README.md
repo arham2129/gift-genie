@@ -1,25 +1,47 @@
-![GIFT Genie for Android — a student dashboard and a cited answer from the library guide](docs/cover.png)
+![GIFT Genie Advisor Preview with the BSCS roadmap and a prerequisite check](docs/cover.png)
 
 # GIFT Genie
 
-A Flutter planner for GIFT University students. See your next class, work out the grades you need this semester, and check a campus answer against the passage it came from.
+GIFT Genie helps students check degree progress, choose courses and find the policy behind an answer. When the record is incomplete or a decision needs approval, students can prepare a request for their batch advisor.
 
-**Independent student project.** The rooms, notices, academic records and guide content are examples. Use a test account and synthetic data. Never enter university credentials.
+## Advisor Preview · Android prerelease
 
-## Get the Android app
+**[Download the Advisor Preview APK · 22.8 MiB](https://github.com/arham2129/gift-genie/releases/download/v2.1.0-preview.1/Gift-Genie-Advisor-Preview.apk)** · [Release notes](https://github.com/arham2129/gift-genie/releases/tag/v2.1.0-preview.1) · [SHA-256](https://github.com/arham2129/gift-genie/releases/download/v2.1.0-preview.1/Advisor-Preview.sha256)
 
-[Release v2.0.0](https://github.com/arham2129/gift-genie/releases/tag/v2.0.0) · [SHA-256 checksums](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-SHA256.txt) · [Build from source](docs/android-demo.md)
+The preview works offline with simulated BSCS records for **Fall 2026** and **Spring 2027**. It uses sample degree plans and dated policy references. It has no live university connection and cannot approve a transfer, submit an appeal or send a message. Use synthetic data and never enter university credentials.
 
-| Download | Choose this edition if you want to… |
-| --- | --- |
-| **[Demo APK · 22.6 MiB](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Demo.apk)** | Explore a populated semester in airplane mode. Reset the schedule and deadlines whenever you want a fresh walkthrough. |
-| **[Standard APK · 23.1 MiB](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Standard.apk)** | Build your own local plan. Connect a compatible HTTPS server for accounts, sync and indexed documents. |
+**Already using Demo?** The preview shares the Demo package ID and may update it in place. Standard is separate. Android may display the original 2.0.0 version label. The GitHub prerelease tag identifies this build.
 
-Both editions run on Android 5.0 or later and can be installed together. They have separate storage and use a debug signing certificate for demonstration.
+1. Download the APK and checksum. On Windows, run `Get-FileHash .\Gift-Genie-Advisor-Preview.apk -Algorithm SHA256` in Downloads and compare the result with the checksum file.
+2. On Android 5.0 or newer, open **Files → Downloads** and tap the APK. Allow installation from that source only if prompted, then turn the permission off afterward. This demonstration build uses a debug certificate.
+3. Launch **GIFT Genie Demo → Genie → Advisor**. Pick an intake and ask “How many credits remain?” Both examples start in semester five.
 
-1. Download an APK to your phone or transfer it by USB. Compare its hash with the checksum file. On Windows, run `Get-FileHash .\Gift-Genie-Demo.apk -Algorithm SHA256` in Downloads, substituting the Standard filename if needed.
-2. Open **Files → Downloads**, tap the APK and choose **Install**. If Android requests permission to install from this source, enable it temporarily and turn it off afterward.
-3. In **Demo**, use **More → Profile → Reset demo data** to refresh the dates. Confirming replaces your demo edits. In **Standard**, start as a guest or open **More → Profile → Connect to a server** and enter a trusted API base such as `https://your-host.example/api`.
+### Check the plan before registration
+
+The sample student has earned 64 of 128 credits. Courses in progress stay out of that total. Ask “Prerequisites for CS302?” to see which course comes first and which one can be taken alongside it. Open the eight-semester plan to inspect other courses.
+
+<p align="center">
+  <img src="docs/iphone/advisor.png" width="244" alt="Batch advisor with intake selection and four academic topics">
+  <img src="docs/iphone/credits.png" width="244" alt="64 remaining credits with a breakdown of core and elective hours">
+  <img src="docs/iphone/prerequisites.png" width="244" alt="Sample CS302 prerequisite CS201 and co-requisite CS301">
+</p>
+
+### Know when to involve an advisor
+
+In **Transfer**, load a sample transcript and check the source institution, grade, content match and hours. Each row gets a reason. The committee decides equivalence. For an F-grade appeal, expand the cited references and confirm the filing window immediately. **Draft advisor request** lets you review and copy a summary without sending it.
+
+<p align="center">
+  <img src="docs/iphone/transfer.png" width="310" alt="Transcript screening with a department change option and sample courses">
+  <img src="docs/iphone/appeal.png" width="310" alt="Grade appeal guidance with HEC and GIFT references and a draft request action">
+</p>
+
+[Advising walkthrough and sources](docs/advising.md) · [Sample roadmap](assets/advisor/roadmap.v1.json) · [Proposed API](docs/university-api.openapi.yaml)
+
+## Stable Android downloads
+
+[Release v2.0.0](https://github.com/arham2129/gift-genie/releases/tag/v2.0.0) · [Stable checksums](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-SHA256.txt) · [Build from source](docs/android-demo.md)
+
+The stable builds predate Advisor and Transfer. Choose [Demo · 22.6 MiB](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Demo.apk) for an offline planner with sample data or [Standard · 23.1 MiB](https://github.com/arham2129/gift-genie/releases/download/v2.0.0/Gift-Genie-Standard.apk) for a personal workspace. Standard supports optional account sync through **More → Profile → Connect to a server**.
 
 ## A day on campus
 
@@ -28,14 +50,14 @@ Both editions run on Android 5.0 or later and can be installed together. They ha
 The dashboard puts the next class, room and deadlines together in Pakistan time. Open **Classes** to change the weekly timetable. In **Assignments**, filter overdue work, mark a task complete or undo a deletion.
 
 <p align="center">
-  <img src="docs/iphone/dashboard.png" width="244" alt="Dashboard with the next workshop and two deadlines">
-  <img src="docs/iphone/timetable.png" width="244" alt="Monday classes with rooms and start times">
+  <img src="docs/iphone/dashboard.png" width="244" alt="Dashboard with the next class and two deadlines">
+  <img src="docs/iphone/timetable.png" width="244" alt="Weekly classes with rooms and start times">
   <img src="docs/iphone/assignments.png" width="244" alt="Pending assignments with completion and delete controls">
 </p>
 
 ### Where did that answer come from?
 
-Tap **Genie** and ask “When does the library open on weekdays?” Open **Source · Library guide** to check the quoted passage. Ask a follow-up within one document or bookmark the guide for later. Try “Parking fees?” to see how the demo handles a question its guides cannot answer.
+Tap **Genie** in v2.0.0 or **Genie → Guides** in the pilot and ask “When does the library open on weekdays?” Open **Source · Library guide** to check the quoted passage. Ask a follow-up within one document or bookmark the guide for later. Try “Parking fees?” to see how the demo handles a question its guides cannot answer.
 
 <p align="center">
   <img src="docs/iphone/questions.png" width="244" alt="Suggested questions available offline">
@@ -74,9 +96,12 @@ Open **More** for the full tool list. Edit your profile, switch between light, d
 
 ## How it works
 
+The [advisor](lib/advisor.dart) retrieves curated policy summaries and assembles answers locally. It checks a versioned sample plan against a simulated transcript. [The provider boundary](backend/university.py) reserves authenticated access for a future university integration. It returns unavailable until configured. General document search in Guides uses a separate retrieval path.
+
 ```mermaid
 flowchart TD
   App[Flutter · Android and web] <--> Local[Device preferences]
+  App --> Advisor[Advisor · BSCS fixtures and policy references]
   App --> Guides[Four offline guides]
   App <-->|HTTPS · Standard and web| API[FastAPI]
   API --> Accounts[Sessions and workspace revisions]
@@ -100,14 +125,14 @@ flowchart TD
 - [Web client, FastAPI, PostgreSQL, model setup and API routes](docs/development.md)
 - [Design tokens and interaction guidance](DESIGN.md) · [Flutter tests](test) · [Retrieval probes](backend/check_demo.py)
 
-| v2.0.0 checks | Result |
+| Preview checks | Result |
 | --- | --- |
-| Android and web | Both APKs built, passed signature checks and opened on the same emulator in airplane mode. The release web build passed. |
-| Flutter | 13 tests passed. Dart analysis reported no issues. |
-| Backend | Ruff, mypy and API workflow checks passed using a disposable serialized PGlite database for integration tests. |
+| Android and web | The preview APK passed signature verification. The web demo built successfully. Preview installation on a phone remains unverified. |
+| Flutter | 17 tests passed. Dart analysis reported no issues. |
+| Backend | Four provider and scoring tests passed. Ruff, mypy and API workflow checks passed using a disposable serialized PGlite database for integration tests. |
 | Retrieval | MiniLM-assisted search matched 10 of 10 expected citations or abstentions. The hashed baseline matched 5 of 10. |
 
-The retrieval check covers four sample documents and two deliberately unsupported questions. It does not measure accuracy on university records. Android testing used an emulator with intermittent system UI failures. Physical phones, iOS, multi-worker PostgreSQL and institutional integrations remain unverified.
+The goal is to resolve at least 90% of routine advising inquiries correctly without human intervention. This remains unmeasured. Use the [advisor-reviewed scoring protocol](docs/advising.md#escalation-and-measurement) to evaluate real outcomes. The retrieval check covers four sample documents and two deliberately unsupported questions. It does not measure accuracy on university records. Stable v2.0.0 Android testing used an emulator with intermittent system UI failures. Physical phones, iOS, multi-worker PostgreSQL and institutional integrations remain unverified.
 
 **Privacy.** Device preferences are unencrypted. Server sessions are kept in memory on the client, so sign in again after restarting. Document reads are public. Keep private records out of the sample library.
 

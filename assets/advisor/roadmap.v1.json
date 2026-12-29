@@ -1,0 +1,423 @@
+{
+  "version": "bscs-sample-v1",
+  "notice": "Illustrative BSCS model only. No institutional approval.",
+  "intakes": [
+    "Fall 2026",
+    "Spring 2027"
+  ],
+  "program": "BSCS",
+  "courses": [
+    {
+      "code": "CS101",
+      "title": "Programming Fundamentals",
+      "semester": 1,
+      "credits": 4,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "MA101",
+      "title": "Calculus",
+      "semester": 1,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "EN101",
+      "title": "English",
+      "semester": 1,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "PH101",
+      "title": "Applied Physics",
+      "semester": 1,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "GE101",
+      "title": "Pakistan Studies",
+      "semester": 1,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CS102",
+      "title": "Object Oriented Programming",
+      "semester": 2,
+      "credits": 4,
+      "category": "core",
+      "prerequisites": [
+        "CS101"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "MA102",
+      "title": "Linear Algebra",
+      "semester": 2,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CS103",
+      "title": "Discrete Structures",
+      "semester": 2,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "EN102",
+      "title": "Technical Writing",
+      "semester": 2,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "GE102",
+      "title": "Ethics",
+      "semester": 2,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CS201",
+      "title": "Data Structures",
+      "semester": 3,
+      "credits": 4,
+      "category": "core",
+      "prerequisites": [
+        "CS102"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "CS202",
+      "title": "Digital Logic",
+      "semester": 3,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "MA201",
+      "title": "Probability",
+      "semester": 3,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CS203",
+      "title": "Computer Organization",
+      "semester": 3,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "GE201",
+      "title": "Communication",
+      "semester": 3,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CS204",
+      "title": "Database Systems",
+      "semester": 4,
+      "credits": 4,
+      "category": "core",
+      "prerequisites": [
+        "CS102"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "CS205",
+      "title": "Algorithms",
+      "semester": 4,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [
+        "CS201"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "CS206",
+      "title": "Software Engineering",
+      "semester": 4,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "MA202",
+      "title": "Statistics",
+      "semester": 4,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "GE202",
+      "title": "Entrepreneurship",
+      "semester": 4,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CS301",
+      "title": "Operating Systems",
+      "semester": 5,
+      "credits": 4,
+      "category": "core",
+      "prerequisites": [
+        "CS201",
+        "CS203"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "CS302",
+      "title": "Networks",
+      "semester": 5,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [
+        "CS201"
+      ],
+      "corequisites": [
+        "CS301"
+      ]
+    },
+    {
+      "code": "CS303",
+      "title": "Artificial Intelligence",
+      "semester": 5,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [
+        "CS205",
+        "MA201"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "EL301",
+      "title": "Web Engineering",
+      "semester": 5,
+      "credits": 3,
+      "category": "elective",
+      "prerequisites": [
+        "CS204"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "GE301",
+      "title": "Professional Practice",
+      "semester": 5,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CS304",
+      "title": "Information Security",
+      "semester": 6,
+      "credits": 4,
+      "category": "core",
+      "prerequisites": [
+        "CS302"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "CS305",
+      "title": "Automata",
+      "semester": 6,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [
+        "CS103"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "CS306",
+      "title": "Compiler Construction",
+      "semester": 6,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [
+        "CS205"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "EL302",
+      "title": "Cloud Computing",
+      "semester": 6,
+      "credits": 3,
+      "category": "elective",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "EL303",
+      "title": "Mobile Development",
+      "semester": 6,
+      "credits": 3,
+      "category": "elective",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CS401",
+      "title": "Capstone I",
+      "semester": 7,
+      "credits": 4,
+      "category": "core",
+      "prerequisites": [
+        "CS206"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "CS402",
+      "title": "Distributed Systems",
+      "semester": 7,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "EL401",
+      "title": "Data Mining",
+      "semester": 7,
+      "credits": 3,
+      "category": "elective",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "EL402",
+      "title": "Computer Vision",
+      "semester": 7,
+      "credits": 3,
+      "category": "elective",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "GE401",
+      "title": "Research Methods",
+      "semester": 7,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "CS403",
+      "title": "Capstone II",
+      "semester": 8,
+      "credits": 4,
+      "category": "core",
+      "prerequisites": [
+        "CS401"
+      ],
+      "corequisites": []
+    },
+    {
+      "code": "CS404",
+      "title": "Internship",
+      "semester": 8,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "EL403",
+      "title": "Software Testing",
+      "semester": 8,
+      "credits": 3,
+      "category": "elective",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "EL404",
+      "title": "Applied AI",
+      "semester": 8,
+      "credits": 3,
+      "category": "elective",
+      "prerequisites": [],
+      "corequisites": []
+    },
+    {
+      "code": "GE402",
+      "title": "Technical Leadership",
+      "semester": 8,
+      "credits": 3,
+      "category": "core",
+      "prerequisites": [],
+      "corequisites": []
+    }
+  ],
+  "transfer": {
+    "sampleCreditCap": 64,
+    "example": "EXT101,A,4\nEXT202,D,4\nEXT330,B,3\nEXT999,B,3",
+    "matches": {
+      "EXT101": {
+        "target": "CS101",
+        "content": true
+      },
+      "EXT202": {
+        "target": "CS201",
+        "content": true
+      },
+      "EXT330": {
+        "target": "CS302",
+        "content": false
+      },
+      "INT101": {
+        "target": "CS101",
+        "content": true
+      }
+    }
+  }
+}

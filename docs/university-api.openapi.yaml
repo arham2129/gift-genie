@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info:
+  title: Gift Genie advisor boundary (proposed integration)
+  version: 0.1.0
+  description: App-facing contract only. No university host, SSO or production credentials are configured.
+paths:
+  /advisor/me:
+    get:
+      operationId: readOwnAcademicSnapshot
+      description: Relative to the configured API base. No caller-supplied student identifier. Resolve an institutional subject only through a verified server-side identity link.
+      security:
+        - appSession: []
+      responses:
+        "200":
+          description: Normalized academic snapshot for this session only. Monetary amounts in whole PKR.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: ./student-snapshot.schema.json
+              examples:
+                demo:
+                  externalValue: ../assets/advisor/student.v1.json
+        "401":
+          description: Missing or expired app session
+        "403":
+          description: Institutional linkage missing or revoked
+        "503":
+          description: Provider disabled or snapshot unavailable
+components:
+  securitySchemes:
+    appSession:
+      type: http
+      scheme: bearer
+      description: Existing Genie session. The upstream OAuth grant stays server-side.
+x-future-identity-link:
+  status: awaiting-university-approval
+  flow: OpenID Connect authorization code with PKCE
+  issuer: TBD
+  scopes: TBD
+  mapping: verified issuer and subject bound to authenticated Genie owner

@@ -1,0 +1,158 @@
+{
+  "$defs": {
+    "Enrollment": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^[A-Z]{2,6}[0-9]{3,4}$",
+          "title": "Code",
+          "type": "string"
+        },
+        "faculty": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Faculty",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "faculty"
+      ],
+      "title": "Enrollment",
+      "type": "object"
+    },
+    "Fees": {
+      "additionalProperties": false,
+      "properties": {
+        "tuition": {
+          "minimum": 0,
+          "title": "Tuition",
+          "type": "integer"
+        },
+        "lab": {
+          "minimum": 0,
+          "title": "Lab",
+          "type": "integer"
+        },
+        "services": {
+          "minimum": 0,
+          "title": "Services",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tuition",
+        "lab",
+        "services"
+      ],
+      "title": "Fees",
+      "type": "object"
+    },
+    "Result": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^[A-Z]{2,6}[0-9]{3,4}$",
+          "title": "Code",
+          "type": "string"
+        },
+        "grade": {
+          "maxLength": 4,
+          "minLength": 1,
+          "title": "Grade",
+          "type": "string"
+        },
+        "earned": {
+          "title": "Earned",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "grade",
+        "earned"
+      ],
+      "title": "Result",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "mode": {
+      "enum": [
+        "demo",
+        "live"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "program": {
+      "title": "Program",
+      "type": "string"
+    },
+    "intake": {
+      "title": "Intake",
+      "type": "string"
+    },
+    "profile": {
+      "title": "Profile",
+      "type": "string"
+    },
+    "term": {
+      "minimum": 1,
+      "title": "Term",
+      "type": "integer"
+    },
+    "cgpa": {
+      "maximum": 4,
+      "minimum": 0,
+      "title": "Cgpa",
+      "type": "number"
+    },
+    "fees": {
+      "$ref": "#/$defs/Fees"
+    },
+    "transcript": {
+      "items": {
+        "$ref": "#/$defs/Result"
+      },
+      "title": "Transcript",
+      "type": "array"
+    },
+    "enrolled": {
+      "items": {
+        "$ref": "#/$defs/Enrollment"
+      },
+      "title": "Enrolled",
+      "type": "array"
+    },
+    "offered": {
+      "items": {
+        "pattern": "^[A-Z]{2,6}[0-9]{3,4}$",
+        "type": "string"
+      },
+      "title": "Offered",
+      "type": "array"
+    },
+    "roadmapVersion": {
+      "title": "Roadmapversion",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode",
+    "program",
+    "intake",
+    "profile",
+    "term",
+    "cgpa",
+    "fees",
+    "transcript",
+    "enrolled",
+    "offered",
+    "roadmapVersion"
+  ],
+  "title": "StudentSnapshot",
+  "type": "object"
+}

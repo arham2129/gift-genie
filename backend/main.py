@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import rag, store, student
+from . import rag, store, student, university
 
 log = logging.getLogger("uvicorn.error")
 
@@ -58,6 +58,7 @@ async def lifespan(app):
 
 app = FastAPI(title="GIFT Genie", lifespan=lifespan)
 app.include_router(student.router)
+app.include_router(university.router)
 
 
 @app.middleware("http")
