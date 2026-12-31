@@ -56,8 +56,9 @@ void main() {
       await t.pumpWidget(const Genie());
       await t.pumpAndSettle();
       Future<void> go(String title) async {
-        await t.tap(find.text('More'));
+        await t.tap(find.byTooltip('Campus hub'));
         await t.pumpAndSettle();
+        await t.ensureVisible(find.text(title).last);
         await t.tap(find.text(title).last);
         await t.pumpAndSettle();
       }

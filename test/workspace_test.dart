@@ -31,7 +31,13 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(const Genie());
     Future<void> tap(String label) async {
-      await t.tap(find.text(label).first);
+      await t.tap(
+        label == 'More'
+            ? find.byTooltip('Campus hub')
+            : label == 'Home'
+            ? find.byTooltip('Dashboard')
+            : find.text(label).first,
+      );
       await t.pumpAndSettle();
     }
 
@@ -44,9 +50,7 @@ void main() {
     await tap('More');
     await tap('GPA planner');
     expect(find.textContaining('3.20'), findsOneWidget);
-    await t.tap(find.byTooltip('Appearance'));
-    await t.pumpAndSettle();
-    await t.tap(find.widgetWithText(CheckedPopupMenuItem<ThemeMode>, 'Dark'));
+    await t.tap(find.byTooltip('Switch to dark mode'));
     await t.pumpAndSettle();
     expect(
       Theme.of(t.element(find.text('Plan your grades'))).brightness,

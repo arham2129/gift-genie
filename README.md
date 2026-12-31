@@ -2,6 +2,8 @@
 
 # GIFT Genie
 
+Open [Gift Genie.code-workspace](Gift%20Genie.code-workspace) in VS Code. Follow the [local Q&A setup](docs/local-rag.md) to index the dataset and launch Flutter with MiniLM and Qwen. The published APKs predate this development workflow.
+
 GIFT Genie helps students check degree progress, choose courses and find the policy behind an answer. When the record is incomplete or a decision needs approval, students can prepare a request for their batch advisor.
 
 ## Advisor Preview · Android prerelease
@@ -96,7 +98,7 @@ Open **More** for the full tool list. Edit your profile, switch between light, d
 
 ## How it works
 
-The [advisor](lib/advisor.dart) retrieves curated policy summaries and assembles answers locally. It checks a versioned sample plan against a simulated transcript. [The provider boundary](backend/university.py) reserves authenticated access for a future university integration. It returns unavailable until configured. General document search in Guides uses a separate retrieval path.
+The [advisor repository](lib/advisor_repository.dart) resolves private record questions on the device and sends general questions to the configured [local Q&A service](api/local.py). The service retrieves source pairs, checks confidence and uses a quantized model with verbatim answer verification. The offline client can use its bundled policy summaries and sample records. [The provider boundary](backend/university.py) reserves authenticated access for a future university integration. General document search in Guides uses a separate retrieval path.
 
 ```mermaid
 flowchart TD

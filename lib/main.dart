@@ -4,11 +4,12 @@ import 'api.dart';
 import 'advisor_view.dart';
 import 'offline.dart';
 import 'tools.dart';
-
+import 'navigation.dart';
 import 'workspace.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   await desk.init();
   runApp(const Genie());
 }
@@ -133,6 +134,12 @@ class _GenieState extends State<Genie> {
               .copyWith(
                 statusBarColor: Colors.transparent,
                 systemNavigationBarColor: Theme.of(context).colorScheme.surface,
+                systemNavigationBarDividerColor: Colors.transparent,
+                systemNavigationBarContrastEnforced: false,
+                systemNavigationBarIconBrightness:
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Brightness.light
+                        : Brightness.dark,
               ),
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
@@ -160,10 +167,57 @@ class Desk extends StatefulWidget {
 
 class _DeskState extends State<Desk> {
   bool collapsed = false;
-  int page = 0;
+  int page = 1;
+  void settings() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => Preferences(widget.mode, widget.change),
+    ),
+  );
+  Future<void> menu() async {
+    final target = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder:
+          (c) => SafeArea(
+            child: ListView(
+              shrinkWrap: true,
+              children: [
+                for (final i in [1, 0, 9, 11, 12])
+                  ListTile(
+                    leading: Icon(
+                      i == 12
+                          ? Icons.settings_outlined
+                          : i == 11
+                          ? Icons.widgets_outlined
+                          : icons[i],
+                    ),
+                    title: Text(
+                      i == 12
+                          ? 'Settings'
+                          : i == 11
+                          ? 'Campus hub'
+                          : labels[i],
+                    ),
+                    onTap: () => Navigator.pop(c, i),
+                  ),
+              ],
+            ),
+          ),
+    );
+    if (!mounted || target == null) return;
+    if (target == 12) {
+      settings();
+    } else {
+      go(target);
+    }
+  }
+
   final rootFocus = FocusNode();
   final scroll = ScrollController();
-  final visited = <int>{0};
+  final visited = <int>{1};
   final history = <int>[];
   GlobalKey<DocumentsState> docs = GlobalKey<DocumentsState>();
   String identity = '';
@@ -172,8 +226,8 @@ class _DeskState extends State<Desk> {
       FocusManager.instance.primaryFocus?.unfocus();
       return;
     }
-    if (page != 0)
-      go(history.isEmpty ? 0 : history.removeLast(), returning: true);
+    if (page != 1)
+      go(history.isEmpty ? 1 : history.removeLast(), returning: true);
   }
 
   Future<void> reload() async {
@@ -195,7 +249,7 @@ class _DeskState extends State<Desk> {
 
   void go(int i, {bool returning = false}) {
     if (page != i && !returning) {
-      if (i == 0) {
+      if (i == 1) {
         history.clear();
       } else {
         history.remove(i);
@@ -359,24 +413,14 @@ class _DeskState extends State<Desk> {
         ],
       ),
     );
-    final theme = PopupMenuButton<ThemeMode>(
-      tooltip: 'Appearance',
-      initialValue: widget.mode,
-      onSelected: widget.change,
-      icon: Icon(
-        colors.brightness == Brightness.dark
-            ? Icons.dark_mode_outlined
-            : Icons.light_mode_outlined,
-      ),
-      itemBuilder:
-          (_) => [
-            for (final m in ThemeMode.values)
-              CheckedPopupMenuItem(
-                value: m,
-                checked: widget.mode == m,
-                child: Text(['System', 'Light', 'Dark'][m.index]),
-              ),
-          ],
+    final dark = colors.brightness == Brightness.dark;
+    final theme = IconButton(
+      tooltip: dark ? 'Switch to light mode' : 'Switch to dark mode',
+      onPressed:
+          widget.change == null
+              ? null
+              : () => widget.change!(dark ? ThemeMode.light : ThemeMode.dark),
+      icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
     );
     final current = '${desk.user}:${desk.generation}';
     if (current != identity) {
@@ -394,7 +438,7 @@ class _DeskState extends State<Desk> {
         StudentPage(i, key: ValueKey('$current:$i')),
     ];
     return PopScope<Object?>(
-      canPop: page == 0,
+      canPop: page == 1,
       onPopInvokedWithResult: (popped, result) {
         if (!popped) back();
       },
@@ -403,224 +447,203 @@ class _DeskState extends State<Desk> {
         autofocus: true,
         child: Scaffold(
           bottomNavigationBar:
-              wide
+              wide || MediaQuery.viewInsetsOf(context).bottom > 0
                   ? null
-                  : SafeArea(
-                    child: Material(
-                      color: colors.surface,
-                      child: Row(
-                        children: [
-                          for (int i = 0; i < 4; i++)
-                            Expanded(
-                              child: Semantics(
-                                selected: i == page || (i == 3 && page > 3),
-                                button: true,
-                                child: InkWell(
-                                  onTap: () async {
-                                    if (i < 3) {
-                                      go(i);
-                                      return;
-                                    }
-                                    final dest = await showModalBottomSheet<
-                                      int
-                                    >(
-                                      context: context,
-                                      showDragHandle: true,
-                                      isScrollControlled: true,
-                                      constraints: BoxConstraints(
-                                        maxHeight:
-                                            MediaQuery.sizeOf(context).height *
-                                            .85,
-                                      ),
-                                      builder:
-                                          (c) => SafeArea(
-                                            child: ListView(
-                                              shrinkWrap: true,
-                                              children: [
-                                                for (
-                                                  int j = 3;
-                                                  j < labels.length;
-                                                  j++
-                                                )
-                                                  ListTile(
-                                                    leading: Icon(icons[j]),
-                                                    title: Text(labels[j]),
-                                                    onTap:
-                                                        () =>
-                                                            Navigator.pop(c, j),
-                                                  ),
-                                              ],
-                                            ),
-                                          ),
-                                    );
-                                    if (mounted && dest != null) go(dest);
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 11,
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          i == 3 ? Icons.more_horiz : icons[i],
-                                          color:
-                                              i == page.clamp(0, 3)
-                                                  ? colors.primary
-                                                  : colors.onSurfaceVariant,
-                                        ),
-                                        Text(
-                                          [
-                                            'Home',
-                                            'Genie',
-                                            'Classes',
-                                            'More',
-                                          ][i],
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight:
-                                                i == page.clamp(0, 3)
-                                                    ? FontWeight.bold
-                                                    : FontWeight.normal,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  : StudentTabs(page, go),
+          extendBody: page != 1,
+          backgroundColor: page == 1 || page == 11 ? colors.surface : null,
           body: SafeArea(
+            bottom: wide || MediaQuery.viewInsetsOf(context).bottom > 0,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (wide) SizedBox(width: collapsed ? 78 : 244, child: nav),
                 Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: reload,
-                    notificationPredicate:
-                        (n) => n.depth == 0 && [0, 4, 8, 9].contains(page),
-                    child: SingleChildScrollView(
-                      keyboardDismissBehavior:
-                          ScrollViewKeyboardDismissBehavior.onDrag,
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      controller: scroll,
-                      child: Center(
-                        child: Container(
-                          constraints: const BoxConstraints(maxWidth: 1160),
-                          padding: EdgeInsets.all(wide ? 36 : 16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Row(
-                                children: [
-                                  if (page != 0) BackButton(onPressed: back),
-                                  Expanded(
-                                    child: ValueListenableBuilder<bool>(
-                                      valueListenable: api.offline,
-                                      builder:
-                                          (context, offline, _) => Text(
-                                            demo
-                                                ? 'GIFT Genie · Offline demo'
-                                                : offline
-                                                ? 'GIFT Genie · Local guides'
-                                                : desk.user.isEmpty
-                                                ? 'GIFT University · Guest'
-                                                : 'GIFT University · ${desk.user}',
-                                            style: TextStyle(
-                                              color: colors.onSurfaceVariant,
-                                              fontWeight: FontWeight.w500,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Offstage(
+                        offstage: page == 1 || page == 11,
+                        child: TickerMode(
+                          enabled: page != 1 && page != 11,
+                          child: RefreshIndicator(
+                            onRefresh: reload,
+                            notificationPredicate:
+                                (n) =>
+                                    n.depth == 0 && [0, 4, 8, 9].contains(page),
+                            child: SingleChildScrollView(
+                              padding: EdgeInsets.only(
+                                bottom:
+                                    wide
+                                        ? 0
+                                        : MediaQuery.viewPaddingOf(
+                                              context,
+                                            ).bottom +
+                                            80,
+                              ),
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              controller: scroll,
+                              child: Center(
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 1160,
+                                  ),
+                                  padding: EdgeInsets.all(wide ? 36 : 16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          if (page != 1)
+                                            BackButton(onPressed: back),
+                                          Expanded(
+                                            child: ValueListenableBuilder<bool>(
+                                              valueListenable: api.offline,
+                                              builder:
+                                                  (context, offline, _) => Text(
+                                                    demo
+                                                        ? 'GIFT Genie · Offline demo'
+                                                        : offline
+                                                        ? 'GIFT Genie · Local guides'
+                                                        : desk.user.isEmpty
+                                                        ? 'GIFT University · Guest'
+                                                        : 'GIFT University · ${desk.user}',
+                                                    style: TextStyle(
+                                                      color:
+                                                          colors
+                                                              .onSurfaceVariant,
+                                                      fontWeight:
+                                                          FontWeight.w500,
+                                                    ),
+                                                  ),
                                             ),
                                           ),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Notifications',
-                                    onPressed: () => go(9),
-                                    icon: Badge(
-                                      isLabelVisible: desk.inbox.any(
-                                        desk.unread,
+                                          IconButton(
+                                            tooltip: 'Notifications',
+                                            onPressed: () => go(9),
+                                            icon: Badge(
+                                              isLabelVisible: desk.inbox.any(
+                                                desk.unread,
+                                              ),
+                                              child: const Icon(
+                                                Icons.notifications_outlined,
+                                              ),
+                                            ),
+                                          ),
+                                          theme,
+                                        ],
                                       ),
-                                      child: const Icon(
-                                        Icons.notifications_outlined,
+                                      Semantics(
+                                        header: true,
+                                        child: Text(
+                                          page == 11
+                                              ? 'Campus hub'
+                                              : labels[page],
+                                          style: const TextStyle(
+                                            fontSize: 32,
+                                            letterSpacing: -.9,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                  ),
-                                  theme,
-                                ],
-                              ),
-                              Semantics(
-                                header: true,
-                                child: Text(
-                                  labels[page],
-                                  style: const TextStyle(
-                                    fontSize: 32,
-                                    letterSpacing: -.9,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                              if (desk.user.isNotEmpty &&
-                                  (desk.operation.isNotEmpty ||
-                                      desk.conflict ||
-                                      desk.status.contains('expired')))
-                                TextButton.icon(
-                                  onPressed: () => go(10),
-                                  icon: const Icon(Icons.cloud_off_outlined),
-                                  label: Text(
-                                    desk.status.isEmpty
-                                        ? 'Sync pending'
-                                        : desk.status,
-                                  ),
-                                ),
-                              const SizedBox(height: 24),
-                              for (int i = 0; i < panes.length; i++)
-                                if (visited.contains(i))
-                                  Offstage(
-                                    key: ValueKey(i),
-                                    offstage: page != i,
-                                    child: TickerMode(
-                                      enabled: page == i,
-                                      child: TweenAnimationBuilder<double>(
-                                        duration: Duration(
-                                          milliseconds: reduced ? 0 : 180,
+                                      if (desk.user.isNotEmpty &&
+                                          (desk.operation.isNotEmpty ||
+                                              desk.conflict ||
+                                              desk.status.contains('expired')))
+                                        TextButton.icon(
+                                          onPressed: () => go(10),
+                                          icon: const Icon(
+                                            Icons.cloud_off_outlined,
+                                          ),
+                                          label: Text(
+                                            desk.status.isEmpty
+                                                ? 'Sync pending'
+                                                : desk.status,
+                                          ),
                                         ),
-                                        tween: Tween(
-                                          begin: reduced ? 1 : .84,
-                                          end: page == i ? 1 : .84,
-                                        ),
-                                        builder:
-                                            (context, v, child) =>
-                                                Transform.translate(
-                                                  offset: Offset(
-                                                    0,
-                                                    reduced ? 0 : (1 - v) * 40,
-                                                  ),
-                                                  child: Opacity(
-                                                    opacity: reduced ? 1 : v,
-                                                    child: child,
-                                                  ),
+                                      const SizedBox(height: 24),
+                                      for (int i = 0; i < panes.length; i++)
+                                        if (i != 1 && visited.contains(i))
+                                          Offstage(
+                                            key: ValueKey(i),
+                                            offstage: page != i,
+                                            child: TickerMode(
+                                              enabled: page == i,
+                                              child: TweenAnimationBuilder<
+                                                double
+                                              >(
+                                                duration: Duration(
+                                                  milliseconds:
+                                                      reduced ? 0 : 180,
                                                 ),
-                                        child: ExcludeFocus(
-                                          excluding: page != i,
-                                          child:
-                                              i == 0
-                                                  ? panes[i]
-                                                  : Panel(child: panes[i]),
-                                        ),
-                                      ),
-                                    ),
+                                                tween: Tween(
+                                                  begin: reduced ? 1 : .84,
+                                                  end: page == i ? 1 : .84,
+                                                ),
+                                                builder:
+                                                    (context, v, child) =>
+                                                        Transform.translate(
+                                                          offset: Offset(
+                                                            0,
+                                                            reduced
+                                                                ? 0
+                                                                : (1 - v) * 40,
+                                                          ),
+                                                          child: Opacity(
+                                                            opacity:
+                                                                reduced ? 1 : v,
+                                                            child: child,
+                                                          ),
+                                                        ),
+                                                child: ExcludeFocus(
+                                                  excluding: page != i,
+                                                  child:
+                                                      i == 0 || i == 9
+                                                          ? panes[i]
+                                                          : Panel(
+                                                            child: panes[i],
+                                                          ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                    ],
                                   ),
-                            ],
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                      if (visited.contains(1))
+                        Offstage(
+                          offstage: page != 1,
+                          child: TickerMode(
+                            enabled: page == 1,
+                            child: ExcludeFocus(
+                              excluding: page != 1,
+                              child: Center(
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 800,
+                                  ),
+                                  child: panes[1],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (page == 11)
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 680),
+                            child: CampusHub(menu, settings, go),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -933,38 +956,57 @@ class News extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     children: [
       for (final item in notices)
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          leading:
-              compact
-                  ? null
-                  : Icon(
-                    [
-                      Icons.edit_calendar_outlined,
-                      Icons.local_library_outlined,
-                      Icons.meeting_room_outlined,
-                    ][notices.indexOf(item)],
-                    color: palette(context).primary,
-                  ),
-          shape: Border(
-            bottom: BorderSide(color: palette(context).outlineVariant),
-          ),
-          title: Text(
-            item.$1,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
-          subtitle: Text(item.$3),
-          initiallyExpanded: !compact,
-          children: [
-            Container(
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.only(bottom: 20),
-              child: Text(
-                item.$2,
-                style: const TextStyle(fontSize: 16, height: 1.55),
-              ),
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Material(
+            color: palette(context).primaryContainer,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: palette(context).outlineVariant),
             ),
-          ],
+            child: ExpansionTile(
+              tilePadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              collapsedShape: const Border(),
+              leading:
+                  compact
+                      ? null
+                      : Icon(
+                        [
+                          Icons.edit_calendar_outlined,
+                          Icons.local_library_outlined,
+                          Icons.meeting_room_outlined,
+                        ][notices.indexOf(item)],
+                        color: palette(context).primary,
+                      ),
+              shape: const Border(),
+              title: Text(
+                item.$1,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(item.$3),
+              initiallyExpanded: !compact,
+              children: [
+                Container(
+                  alignment: Alignment.centerLeft,
+                  decoration: BoxDecoration(
+                    color: palette(context).surface,
+                    border: Border(
+                      top: BorderSide(color: palette(context).outlineVariant),
+                    ),
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    item.$2,
+                    style: const TextStyle(fontSize: 16, height: 1.55),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
     ],
   );

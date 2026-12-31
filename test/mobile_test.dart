@@ -19,7 +19,11 @@ void main() {
     });
     await tester.pumpWidget(const Genie());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Genie'));
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plugins'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Guides'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Guides'));
     await tester.pumpAndSettle();
@@ -29,6 +33,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Source · Library guide'), findsOneWidget);
     await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Ask anything'), findsOneWidget);
+    await tester.tap(find.byTooltip('Dashboard'));
     await tester.pumpAndSettle();
     expect(find.text('View timetable'), findsOneWidget);
   });

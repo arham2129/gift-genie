@@ -28,56 +28,71 @@ void main() {
     }
     expect(a.earned, 64);
     expect(a.total, 128);
-    expect(a.answer('What credits remain?').text, contains('64 remaining'));
-    expect(a.answer('When will I graduate?').text, contains('Spring 2030'));
-    a.record!['intake'] = 'Spring 2027';
-    expect(a.answer('Graduation timeline').text, contains('Fall 2030'));
-    expect(a.answer('Co-requisites for CS302').text, contains('CS301'));
-    expect(a.answer('CS999').review, isTrue);
     expect(
-      a.answer('what should I take this semester?').text,
+      a.offlineAnswer('What credits remain?').text,
+      contains('64 remaining'),
+    );
+    expect(
+      a.offlineAnswer('When will I graduate?').text,
+      contains('Spring 2030'),
+    );
+    a.record!['intake'] = 'Spring 2027';
+    expect(a.offlineAnswer('Graduation timeline').text, contains('Fall 2030'));
+    expect(a.offlineAnswer('Co-requisites for CS302').text, contains('CS301'));
+    expect(a.offlineAnswer('CS999').review, isTrue);
+    expect(
+      a.offlineAnswer('what should I take this semester?').text,
       contains('CS303'),
     );
     a.record!['transcript'].removeWhere((e) => e['code'] == 'CS205');
-    expect(a.answer('recommend courses').text, isNot(contains('CS303')));
+    expect(a.offlineAnswer('recommend courses').text, isNot(contains('CS303')));
     expect(
-      a.answer('Which courses this semester?').text,
+      a.offlineAnswer('Which courses this semester?').text,
       isNot(contains('CS301')),
     );
   });
   test('provider and policy boundaries', () async {
-    expect(a.answer('my profile').text, contains('Ayesha'));
-    expect(a.answer('my transcript').text, contains('CS101'));
-    expect(a.answer('my GPA and fees').review, isTrue);
-    expect(a.answer('my portal points').review, isTrue);
-    expect(a.answer('case 2.2.5 points').text, contains('1 point'));
-    expect(a.answer('Course exception for CS302').review, isTrue);
-    expect(a.answer('semester fee structure').text, contains('157000'));
-    expect(a.answer('Who teaches CS301?').text, contains('Sara'));
-    expect(a.answer('Minimum GPA to pass?').text, contains('2.00'));
-    expect(a.answer('How do I appeal an F grade?').sources, contains('h24'));
+    expect(a.offlineAnswer('my profile').text, contains('Ayesha'));
+    expect(a.offlineAnswer('my transcript').text, contains('CS101'));
+    expect(a.offlineAnswer('my GPA and fees').review, isTrue);
+    expect(a.offlineAnswer('my portal points').review, isTrue);
+    expect(a.offlineAnswer('case 2.2.5 points').text, contains('1 point'));
+    expect(a.offlineAnswer('Course exception for CS302').review, isTrue);
+    expect(a.offlineAnswer('semester fee structure').text, contains('157000'));
+    expect(a.offlineAnswer('Who teaches CS301?').text, contains('Sara'));
+    expect(a.offlineAnswer('Minimum GPA to pass?').text, contains('2.00'));
     expect(
-      a.answer('Appeal disciplinary committee decision').sources,
+      a.offlineAnswer('How do I appeal an F grade?').sources,
+      contains('h24'),
+    );
+    expect(
+      a.offlineAnswer('Appeal disciplinary committee decision').sources,
       contains('g31'),
     );
-    expect(a.answer('UMC points').text, contains('F in the course'));
-    expect(a.answer('Credit transfer documents').review, isTrue);
-    expect(a.answer('transfer out of GIFT').text, contains('destination'));
-    expect(a.answer('internal transfer').text, contains('Facilitation'));
-    expect(a.answer('appeal').review, isTrue);
-    expect(a.answer('parking?').review, isTrue);
+    expect(a.offlineAnswer('UMC points').text, contains('F in the course'));
+    expect(a.offlineAnswer('Credit transfer documents').review, isTrue);
     expect(
-      a.ticket('help', a.answer('parking?'), 'test').contains('64/128'),
+      a.offlineAnswer('transfer out of GIFT').text,
+      contains('destination'),
+    );
+    expect(a.offlineAnswer('internal transfer').text, contains('Facilitation'));
+    expect(a.offlineAnswer('appeal').review, isTrue);
+    expect(a.offlineAnswer('parking?').review, isTrue);
+    expect(
+      a.ticket('help', a.offlineAnswer('parking?'), 'test').contains('64/128'),
       isTrue,
     );
     expect(
-      a.ticket('help', a.answer('parking?'), 'test'),
+      a.ticket('help', a.offlineAnswer('parking?'), 'test'),
       isNot(contains('Ayesha')),
     );
     final disconnected = Advisor(a.map, a.policy, null);
-    expect(disconnected.answer('my gpa').review, isTrue);
-    expect(disconnected.answer('my fees').text, isNot(contains('157000')));
-    expect(disconnected.answer('appeal an F').sources, contains('h24'));
+    expect(disconnected.offlineAnswer('my gpa').review, isTrue);
+    expect(
+      disconnected.offlineAnswer('my fees').text,
+      isNot(contains('157000')),
+    );
+    expect(disconnected.offlineAnswer('appeal an F').sources, contains('h24'));
     await expectLater(
       LinkedUniversity(() async => a.record).snapshot(),
       throwsFormatException,
@@ -128,13 +143,21 @@ void main() {
     addTearDown(t.view.resetDevicePixelRatio);
     await t.pumpWidget(const Genie());
     await t.pumpAndSettle();
-    await t.tap(find.text('Genie'));
+    expect(find.text('Check my remaining credits'), findsOneWidget);
     await t.pumpAndSettle();
     await t.enterText(find.byType(TextField).first, 'remaining credits');
-    await t.testTextInput.receiveAction(TextInputAction.search);
+    await t.testTextInput.receiveAction(TextInputAction.send);
     await t.pumpAndSettle();
     expect(find.textContaining('64 remaining'), findsOneWidget);
-    await t.ensureVisible(find.text('Transfer'));
+    await t.enterText(find.byType(TextField).first, 'Semester fees?');
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Send question'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('157000'), findsOneWidget);
+    expect(find.textContaining('64 remaining'), findsOneWidget);
+    await t.tap(find.byTooltip('Add'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Plugins'));
     await t.pumpAndSettle();
     await t.tap(find.text('Transfer'));
     await t.pumpAndSettle();

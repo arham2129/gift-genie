@@ -15,6 +15,8 @@ dev_dependencies:
     sdk: flutter
 flutter:
   uses-material-design: true
+  shaders:
+    - shaders/liquid.frag
   assets:
     - campus.jpg
     - assets/advisor/

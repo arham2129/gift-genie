@@ -14,8 +14,16 @@ void main() {
       t.view.physicalSize = Size(w, 900);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
+      rootBundle.clear();
       await t.pumpWidget(const Genie());
       await t.pumpAndSettle();
+      if (w < 960) {
+        await t.tap(find.byTooltip('Dashboard'));
+        await t.pumpAndSettle();
+      } else {
+        await t.tap(find.text('Dashboard'));
+        await t.pumpAndSettle();
+      }
       expect(find.text('Data Structures'), findsOneWidget);
       await t.tap(find.text('View timetable'));
       await t.pumpAndSettle();

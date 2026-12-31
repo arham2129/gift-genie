@@ -1,4 +1,7 @@
 # Miscellaneous
+/tools/launcher/.dotnet/
+/tools/launcher/bin/
+/tools/launcher/obj/
 *.class
 *.log
 *.pyc
@@ -22,6 +25,14 @@ migrate_working_dir/
 # VS Code which you may wish to be included in version control, so this line
 # is commented out by default.
 #.vscode/
+/data/source_docs/*
+/data/embeddings/*
+/data/models/*
+/logs/*
+!/data/*/.gitkeep
+!/logs/.gitkeep
+.ruff_cache/
+.mypy_cache/
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -50,3 +61,19 @@ app.*.map.json
 __pycache__/
 .venv/
 *.pyc
+
+# Private inputs, generated material and local credentials
+/data/json_dataset/*
+/outputs/*
+!/data/*/README.md
+!/logs/README.md
+!/outputs/README.md
+*.sqlite3*
+*.onnx
+*.gguf
+*.jsonl
+*.pfx
+*.jks
+*.keystore
+secrets.*
+credentials.*

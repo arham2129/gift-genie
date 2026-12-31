@@ -2,8 +2,14 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 typedef Json = Map<String, dynamic>;
-Future<Json> readFixture(String name) async =>
-    jsonDecode(await rootBundle.loadString('assets/advisor/$name.v1.json'));
+Future<Json> readFixture(String name) async {
+  final Json result = jsonDecode(
+    await rootBundle.loadString('assets/advisor/$name.v1.json'),
+  );
+  if (name == 'policy')
+    result['conversation'] = await readFixture('conversation');
+  return result;
+}
 
 abstract interface class UniversityDataProvider {
   Future<Json> snapshot();
@@ -87,287 +93,207 @@ class Advisor {
       result.sources
           .map((key) => policy['sources'][key]?['label'] ?? key)
           .join(', ');
-  Advice review(String reason) =>
-      Advice('Please ask your batch advisor to confirm.', [], reason);
-  List<Json> get passages => List<Json>.from(policy['passages']);
-  Advice cite(String topic, {String extra = '', String reason = ''}) {
-    final entry = passages.firstWhere((e) => e['id'] == topic);
+  Json get copy => policy['conversation'];
+  Advice review(String reason) => Advice(copy['fallback'], [], reason);
+  Advice get missing => review(copy['initial']);
+  String format(String id, Json values) => (copy['templates'][id] as String)
+      .replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => values[m[1]].toString());
+  String normalize(String q) => q
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim()
+      .replaceAllMapped(
+        RegExp(r'\b(cs|ma|ge|el|ph|en) (\d{3})\b'),
+        (m) => '${m[1]}${m[2]}',
+      );
+
+  /// Only scoped records and exact roadmap keys are resolved on-device.
+  Advice? recordEvidence(String raw) {
+    final q = normalize(raw);
+    final r = record;
+    bool has(String term) => ' $q '.contains(' ${normalize(term)} ');
+    if ([
+      'exception',
+      'override',
+      'exempt me',
+      'another student',
+      'friend',
+      'classmate',
+      'my portal',
+      'my points',
+      'my penalty',
+      'my conduct record',
+      'my balance',
+    ].any(has))
+      return review(copy['ambiguous']);
+    final codes =
+        RegExp(
+          r'\b[a-z]{2,6}\d{3,4}\b',
+        ).allMatches(q).map((m) => m[0]!.toUpperCase()).toSet();
+    final intents = {
+      for (final e in (copy['recordTerms'] as Json).entries)
+        if ((e.value as List).cast<String>().any(has)) e.key,
+    };
+    if (codes.isNotEmpty &&
+        intents.isEmpty &&
+        codes.singleOrNull?.toLowerCase() == q)
+      intents.add('prerequisites');
+    if (intents.isEmpty) return null;
+    if (intents.length > 1 ||
+        codes.length > 1 ||
+        (['gpa', 'cgpa'].any(has) && ['fees', 'credits', 'tuition'].any(has)))
+      return review(copy['ambiguous']);
+    if (r == null) return missing;
+    final id = intents.single;
+    Advice result(Json values) => Advice(format(id, values), [provenance]);
+    switch (id) {
+      case 'profile':
+        return result({'name': r['profile'], 'label': label});
+      case 'gpa':
+        if (['semester', 'target', 'minimum', 'required', 'need'].any(has))
+          return missing;
+        return result(r);
+      case 'fees':
+        if ([
+          'paid',
+          'balance',
+          'refund',
+          'waiver',
+          'installments',
+          'scholarship',
+        ].any(has))
+          return missing;
+        final Json f = r['fees'];
+        return result({...f, 'sum': f['tuition'] + f['lab'] + f['services']});
+      case 'faculty':
+        final rows = List<Json>.from(
+          r['enrolled'],
+        ).where((e) => codes.isEmpty || codes.contains(e['code']));
+        if (rows.isEmpty) return missing;
+        return result({
+          'courses': rows
+              .map((e) => "${e['code']} · ${e['faculty']}")
+              .join('\n'),
+        });
+    }
+    if (!matched) return missing;
+    switch (id) {
+      case 'transcript':
+        return result({
+          'earned': earned,
+          'total': total,
+          'courses': courses
+              .where((e) => passed.contains(e['code']))
+              .map((e) => "${e['code']} · ${e['title']}")
+              .join('\n'),
+        });
+      case 'prerequisites':
+        final c =
+            courses
+                .where(
+                  (e) =>
+                      codes.isEmpty
+                          ? has(e['title'])
+                          : codes.contains(e['code']),
+                )
+                .singleOrNull;
+        if (c == null) return missing;
+        String list(Iterable items) =>
+            items.isEmpty ? copy['noData'] : items.join(', ');
+        return result({
+          ...c,
+          'pre': list(c['prerequisites']),
+          'co': list(c['corequisites']),
+          'missing': list(
+            (c['prerequisites'] as List).where((k) => !passed.contains(k)),
+          ),
+        });
+      case 'graduation':
+        final finish = copy['ends'][r['intake']];
+        if (finish == null ||
+            courses.any(
+              (c) => c['semester'] < r['term'] && !passed.contains(c['code']),
+            ))
+          return missing;
+        return result({'finish': finish});
+      case 'credits':
+        final elective = credits(
+          courses.where((c) => c['category'] == 'elective'),
+        );
+        return result({
+          'earned': earned,
+          'total': total,
+          'remaining': total - earned,
+          'core': total - elective,
+          'elective': elective,
+        });
+      case 'recommended':
+        final active = {for (final e in r['enrolled']) e['code']};
+        final picks = courses.where(
+          (c) =>
+              c['semester'] == r['term'] &&
+              r['offered'].contains(c['code']) &&
+              !passed.contains(c['code']) &&
+              !active.contains(c['code']) &&
+              passed.containsAll(c['prerequisites']) &&
+              {...passed, ...active}.containsAll(c['corequisites']),
+        );
+        if (picks.isEmpty) return missing;
+        return result({
+          'courses': picks
+              .map((c) => "${c['code']} · ${c['title']} (${c['credits']} cr)")
+              .join('\n'),
+        });
+    }
+    return missing;
+  }
+
+  /// Offline policy lookup only accepts a unique source topic.
+  Advice offlinePolicy(String raw) {
+    final q = normalize(raw);
+    bool has(String t) => ' $q '.contains(' ${normalize(t)} ');
+    final code = RegExp(r'\b[12]\.\d\.\d\b').firstMatch(raw)?[0];
+    if (code != null) {
+      final entry = policy['grid'][code];
+      if (entry == null) return missing;
+      return Advice(format('grid', {'code': code, 'entry': entry}), [
+        code.startsWith('1.') ? 'g32' : 'g33',
+      ], copy['review']);
+    }
+    final hits = {
+      for (final p in List<Json>.from(policy['passages']))
+        if ((p['terms'] as List).cast<String>().any(has)) p['id']: p,
+    };
+    if (hits.keys.any({'internal', 'outbound', 'documents'}.contains))
+      hits.remove('transfer');
+    if (hits.containsKey('standing') &&
+        !['cgpa', 'gpa', 'standing', 'probation', 'graduation'].any(has))
+      hits.remove('standing');
+    if (hits.length != 1) return missing;
+    final p = hits.values.single;
+    String body = p['summary'];
+    if (p['id'] == 'points') {
+      final key =
+          ['academic', 'exam', 'umc'].any(has)
+              ? 'academicBands'
+              : ['conduct', 'disciplinary'].any(has)
+              ? 'conductBands'
+              : null;
+      if (key != null)
+        body +=
+            '\n' +
+            (policy[key] as Json).entries
+                .map((e) => '${e.key} · ${e.value}')
+                .join('\n');
+    }
     return Advice(
-      entry['summary'] + extra,
-      List<String>.from(entry['refs']),
-      reason,
+      body,
+      List<String>.from(p['refs']),
+      p['id'] == 'standing' ? '' : copy['review'],
     );
   }
 
-  Advice answer(String raw) {
-    final q = raw
-        .toLowerCase()
-        .replaceAll(RegExp(r'[^a-z0-9.]+'), ' ')
-        .trim()
-        .replaceAllMapped(
-          RegExp(r'\b(cs|ma|ge|el|ph|en) (\d{3})\b'),
-          (m) => '${m[1]}${m[2]}',
-        );
-    bool has(String p) => RegExp('\\b(?:$p)\\b').hasMatch(q);
-    if (q.isEmpty) return review('Please clarify the question.');
-    if (has(
-      'overrid(e|ing)|exception|special permission|exempt me|can i skip|without taking|without passing',
-    ))
-      return review('Exceptions require a documented department decision.');
-    if (has('gpa|cgpa') && has('credits?|tuition|fees?|faculty'))
-      return review(
-        'Ask one question at a time so each figure can be checked separately.',
-      );
-    if (has(
-      'my portal|my points|my conduct record|my penalty|my deduction|my sanction|how many points do i have',
-    )) {
-      return cite(
-        'points',
-        reason:
-            'No verified decision or personal points ledger is linked. Contact your advisor with the notice.',
-      );
-    }
-    final code = RegExp(r'\b[12]\.\d\.\d\b').firstMatch(q)?[0];
-    if (code != null) {
-      final entry = policy['grid'][code];
-      if (entry == null)
-        return review('Confirm the exact code and grid on the notice.');
-      return Advice(
-        'Handbook $code · $entry. This is a reference band, not a portal balance.',
-        [code.startsWith('1.') ? 'g32' : 'g33'],
-        'Confirm the assigned points, repeat history and academic effect with the committee.',
-      );
-    }
-    if (has('another student|friend|other student|someone else|classmate'))
-      return review('Only your own verified record can be used.');
-    if (has(
-      'scholarship|refund|visa|waiver|attendance|parking|bus|housing|internship policy',
-    ))
-      return review('A separate policy or individual decision is needed.');
-    final topics = {
-      for (final p in passages)
-        if ((p['terms'] as List).any((t) => has(t))) p['id'] as String,
-    };
-    if (has('change department|switch department|department change'))
-      topics.add('internal');
-    if (has('transfers?|transferring|migration|equivalenc(e|ies)')) {
-      topics.add('transfer');
-      if (has('documents?|paperwork|checklist')) topics.add('documents');
-      if (has('out|outbound|leaving|destination|to another institution'))
-        topics.add('outbound');
-      if (has('department|departments|major|internal')) topics.add('internal');
-    }
-    if (has('prerequisites?|co ?requisites?|pre requisites?|required for'))
-      topics.remove('standing');
-    if (has('appeal|challenge|contest') && has('grade|f|marks'))
-      topics.add('grade');
-    if (has('disciplinary|discipline|dc|conduct') &&
-        has('appeal|committee|decision'))
-      topics.add('discipline');
-    if (has('deducted|deductions|points?|umc|penalty|penalties') &&
-        !has('grade point average'))
-      topics.add('points');
-    if (topics.any({'outbound', 'internal', 'documents'}.contains))
-      topics.remove('transfer');
-    if (topics.contains('standing') &&
-        !has('cgpa|gpa|standing|probation|graduate|graduation'))
-      return review('Specify a course or a degree-level GPA requirement.');
-    if (topics.length > 1 && topics.contains('points') && !has('appeal'))
-      topics.remove('discipline');
-    if (topics.length > 1 || (has('appeal') && topics.isEmpty))
-      return review(
-        'Specify one case at a time. For appeals, contact your advisor immediately with the dated decision.',
-      );
-    if (topics.isNotEmpty) {
-      final t = topics.single;
-      if (t == 'points') {
-        final academic = has('academic|umc|exam');
-        final conduct = has('disciplinary|conduct|dc');
-        String extra = '';
-        if (academic != conduct) {
-          final Json bands =
-              policy[academic ? 'academicBands' : 'conductBands'];
-          extra =
-              '\n' +
-              bands.entries.map((e) => e.key + ' · ' + e.value).join('\n');
-        }
-        return cite(
-          t,
-          extra: extra,
-          reason:
-              'Confirm the offense code, repeated offenses, total and any additional sanctions with the committee.',
-        );
-      }
-      if (t == 'standing') {
-        if (has('course|class|exam|graduate program|masters|phd|mphil|ms'))
-          return review(
-            'Confirm your program and course-specific pass criteria.',
-          );
-        return cite(
-          t,
-          extra:
-              record == null
-                  ? ''
-                  : '\n$label · CGPA ' + record!['cgpa'].toString(),
-        );
-      }
-      return cite(
-        t,
-        reason: switch (t) {
-          'grade' || 'discipline' =>
-            'Confirm the applicable appeal window and submission channel today.',
-          'documents' => 'The official transfer checklist is missing.',
-          'outbound' =>
-            'Only the receiving institution can confirm acceptance.',
-          'internal' =>
-            'Department approval and individual eligibility are required.',
-          _ =>
-            'The Equivalence Committee must confirm the mapping and exemption limits.',
-        },
-      );
-    }
-    final r = record;
-    if (r == null)
-      return review(
-        'No verified student record. Sign in to a linked service or request a record check.',
-      );
-    Advice personal(String text) => Advice(text, [provenance]);
-    if (has('my profile|my program|my intake|who am i|which semester am i in'))
-      return personal("${r['profile']}\n$label");
-    if (has(
-          'my transcript|completed courses|passed courses|completed subjects',
-        ) &&
-        matched) {
-      return personal(
-        'Earned · $earned of $total credits\n' +
-            courses
-                .where((c) => passed.contains(c['code']))
-                .map((c) => "${c['code']} · ${c['title']}")
-                .join('\n'),
-      );
-    }
-    if (has('fees?|tuition|dues|cost|charges')) {
-      if (has('paid|balance|scholarship|waiver|refund|installments?'))
-        return review('A verified billing ledger or aid decision is required.');
-      final f = r['fees'];
-      return personal(
-        'Semester charges · PKR ' +
-            (f['tuition'] + f['lab'] + f['services']).toString() +
-            '\nTuition ${f['tuition']} · Lab ${f['lab']} · Services ${f['services']}\nExcludes any adjustments or payments.',
-      );
-    }
-    if (has(
-      'faculty|teachers?|instructors?|teaches|teaching|enrolled|enrolments?',
-    )) {
-      final rows = List<Json>.from(r['enrolled']);
-      final selected =
-          RegExp(
-            r'\b[a-z]{2,6}\d{3,4}\b',
-          ).firstMatch(q)?.group(0)?.toUpperCase();
-      final lines = rows
-          .where((e) => selected == null || e['code'] == selected)
-          .map((e) {
-            final course =
-                matched
-                    ? courses.where((c) => c['code'] == e['code']).firstOrNull
-                    : null;
-            final name = course?['title'];
-            return "${e['code']}${name == null ? '' : ' $name'} · ${e['faculty']}";
-          });
-      return lines.isEmpty
-          ? review('No matching faculty assignment.')
-          : personal(lines.join('\n'));
-    }
-    if (has('sgpa|semester gpa'))
-      return review('Semester GPA requires a verified term grade report.');
-    if (has('gpa|cgpa'))
-      return has('need|required|target|semester|sgpa')
-          ? review('Clarify which GPA threshold or semester you mean.')
-          : personal('CGPA · ' + r['cgpa'].toString());
-    if (!matched)
-      return review(
-        'No verified roadmap is available for this program and intake.',
-      );
-    if (has(
-          'prerequisites?|pre ?reqs?|pre requisites?|co ?requisites?|coreqs?|requirements?|eligible',
-        ) ||
-        RegExp(r'\b[a-z]{2,6}\d{3,4}\b').hasMatch(q)) {
-      final keys =
-          RegExp(
-            r'\b[a-z]{2,6}\d{3,4}\b',
-          ).allMatches(q).map((m) => m[0]!.toUpperCase()).toSet();
-      final hits =
-          courses
-              .where(
-                (c) =>
-                    keys.isEmpty
-                        ? q.contains(c['title'].toString().toLowerCase())
-                        : keys.contains(c['code']),
-              )
-              .toList();
-      if (hits.length != 1 || keys.length > 1)
-        return review('Enter one exact course code, for example CS302.');
-      final c = hits.single;
-      String list(String k) => c[k].isEmpty ? 'None listed' : c[k].join(', ');
-      final missing = List<String>.from(
-        c['prerequisites'],
-      ).where((k) => !passed.contains(k));
-      return personal(
-        "${c['code']} · ${c['title']}\nPrerequisites · ${list('prerequisites')}\nCo-requisites · ${list('corequisites')}" +
-            (missing.isEmpty ? '' : '\nMissing · ' + missing.join(', ')),
-      );
-    }
-    if (has('graduat(e|ion|ing)|timeline|finish|complete my degree')) {
-      final fall = r['intake'] == 'Fall 2026';
-      if (courses
-          .where((c) => c['semester'] < r['term'])
-          .any((c) => !passed.contains(c['code'])))
-        return review(
-          'Unfinished earlier courses require a revised graduation plan.',
-        );
-      return personal(
-        'Projected finish · ' +
-            (fall ? 'Spring 2030' : 'Fall 2030') +
-            '\nAssumes all eight terms on schedule, including outstanding requirements. Not a degree audit.',
-      );
-    }
-    if (has('credits?|academic progress|degree progress|progress')) {
-      final elective = credits(
-        courses.where((c) => c['category'] == 'elective'),
-      );
-      return personal(
-        '$earned of $total credits completed · ${total - earned} remaining\nDegree plan · ${total - elective} core and $elective elective credits. Enrolled courses are excluded from earned hours.',
-      );
-    }
-    if (has(
-      'recommend(ed|ations)?|which courses|what courses|take this semester|roadmap|register for|course suggestions|subjects this semester',
-    )) {
-      final active = {for (final e in r['enrolled']) e['code']};
-      final picks = courses.where(
-        (c) =>
-            c['semester'] == r['term'] &&
-            r['offered'].contains(c['code']) &&
-            !passed.contains(c['code']) &&
-            !active.contains(c['code']) &&
-            passed.containsAll(c['prerequisites']) &&
-            {...passed, ...active}.containsAll(c['corequisites']),
-      );
-      return picks.isEmpty
-          ? review('No open matches. Confirm offerings with your advisor.')
-          : personal(
-            'Suggested this term · prerequisites met\n' +
-                picks
-                    .map(
-                      (c) =>
-                          "${c['code']} · ${c['title']} (${c['credits']} cr)",
-                    )
-                    .join('\n'),
-          );
-    }
-    return review(
-      'No supported answer. Please clarify with your batch advisor.',
-    );
-  }
+  Advice offlineAnswer(String raw) => recordEvidence(raw) ?? offlinePolicy(raw);
 
   Advice screen(
     String raw, {

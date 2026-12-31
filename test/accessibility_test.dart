@@ -21,6 +21,8 @@ void main() {
     );
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+    await t.tap(find.byTooltip('Dashboard'));
+    await t.pumpAndSettle();
     expect(
       t
           .widget<TweenAnimationBuilder<double>>(

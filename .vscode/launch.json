@@ -1,0 +1,104 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "request": "launch",
+      "flutterMode": "debug",
+      "name": "Infinix USB Debug",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--flavor",
+        "demo",
+        "--no-pub",
+        "--dart-define=GIFT_RAG_URL=http://127.0.0.1:8765/api/advisor/ask"
+      ],
+      "type": "dart"
+    },
+    {
+      "name": "Local RAG",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "api.local:app",
+        "--port",
+        "8765"
+      ],
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Campus API",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "scripts.campus",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Flutter web",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--web-port=7357",
+        "--dart-define=FLUTTER_APP_FLAVOR=demo"
+      ]
+    },
+    {
+      "name": "Android USB",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "preLaunchTask": "Android USB tunnel",
+      "toolArgs": [
+        "--flavor",
+        "demo"
+      ]
+    },
+    {
+      "name": "Flutter standard",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--flavor",
+        "standard"
+      ]
+    },
+    {
+      "name": "Local RAG (extractive)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "api.local:app",
+        "--port",
+        "8765"
+      ],
+      "env": {
+        "GIFT_EXTRACTIVE": "1"
+      }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Gift Genie + local RAG",
+      "configurations": [
+        "Local RAG",
+        "Flutter web"
+      ],
+      "stopAll": true
+    },
+    {
+      "name": "Gift Genie + Android USB",
+      "configurations": [
+        "Local RAG",
+        "Android USB"
+      ],
+      "stopAll": true
+    }
+  ]
+}

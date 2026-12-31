@@ -196,7 +196,8 @@ class Workspace extends ChangeNotifier {
   }
 
   List<RowData> get inbox {
-    final list = [...alerts];
+    final now = campus();
+    final list = <RowData>[];
     final lead = profile['value'] ?? 30;
     if (lead > 0) {
       for (final e in tasks.where(
@@ -206,22 +207,265 @@ class Workspace extends ChangeNotifier {
       )) {
         list.add({
           'id': e['id'],
-          'title': '${e['title']} · ${stamp(e['due'])}',
+          'title': e['title'],
+          'type': 'Assignment',
+          'at': DateTime.fromMillisecondsSinceEpoch(
+            e['due'],
+            isUtc: true,
+          ).add(const Duration(hours: 5)),
         });
       }
       for (final e in upcoming.where((e) => e['minutes'] <= lead)) {
+        final at = now.add(Duration(minutes: e['minutes']));
         list.add({
-          'id': '${e['id']}${date(campus())}',
-          'title':
-              '${e['title']} · ${days[e['day']]} ${date(campus())} · ${clock(e['start'])}',
+          'id': '${e['id']}${date(at)}',
+          'title': e['title'],
+          'type': 'Class',
+          'at': at,
         });
       }
     }
-    return {for (final e in list) e['title']: e}.values.toList();
+    list.sort((a, b) => b['at'].compareTo(a['at']));
+    for (final e in alerts) {
+      // Older server reminders have no structured date. Keep their original timestamp.
+      final parts = (e['title'] as String).split(' · ');
+      final suffix = parts.last;
+      final title =
+          parts.length == 1 ? suffix : parts.take(parts.length - 1).join(' · ');
+      if (list.any((r) {
+        final DateTime d = r['at'];
+        final month =
+            const [
+              'Jan',
+              'Feb',
+              'Mar',
+              'Apr',
+              'May',
+              'Jun',
+              'Jul',
+              'Aug',
+              'Sep',
+              'Oct',
+              'Nov',
+              'Dec',
+            ][d.month - 1];
+        return r['title'] == title &&
+            suffix ==
+                '${days[d.weekday - 1]} ${pad(d.day)} $month, ${clock(d.hour * 60 + d.minute)}';
+      }))
+        continue;
+      list.add({
+        ...e,
+        'title': title,
+        'when': parts.length == 1 ? 'Synced reminder' : suffix,
+      });
+    }
+    return list;
+  }
+
+  void markRead(Iterable<RowData> items) {
+    final fresh = items.where(unread).toList();
+    if (fresh.isEmpty) return;
+    for (final e in fresh) {
+      rows.add({'kind': 'read', 'id': 'read:${e['id']}', 'title': e['title']});
+    }
+    operation = uid();
+    persist();
+    unawaited(sync());
   }
 
   bool unread(RowData e) =>
       !of('read').any((r) => r['id'] == 'read:${e['id']}');
+}
+
+class NotificationCenter extends StatelessWidget {
+  const NotificationCenter({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final items = desk.inbox;
+    final unread = items.where(desk.unread).length;
+    final colors = palette(context);
+    final now = campus();
+    String group(RowData e) {
+      final DateTime? d = e['at'];
+      if (d == null) return 'From sync';
+      if (date(d) == date(now)) return 'Today';
+      return d.isAfter(now) ? 'Upcoming' : 'Earlier';
+    }
+
+    Widget tile(RowData e) {
+      final active = desk.unread(e);
+      final DateTime? d = e['at'];
+      final isClass = e['type'] == 'Class';
+      final stamp =
+          d == null
+              ? e['when']
+              : '${e['type']} · ${date(d) == date(now) ? '' : date(d) + ' · '}${clock(d.hour * 60 + d.minute)}';
+      return Semantics(
+        button: active,
+        label: active ? 'Unread' : 'Read',
+        child: InkWell(
+          onTap: active ? () => desk.markRead([e]) : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 21,
+                  backgroundColor:
+                      active
+                          ? colors.primaryContainer
+                          : Theme.of(context).scaffoldBackgroundColor,
+                  foregroundColor:
+                      active ? colors.primary : colors.onSurfaceVariant,
+                  child: Icon(
+                    d == null
+                        ? Icons.notifications_none_rounded
+                        : isClass
+                        ? Icons.school_outlined
+                        : Icons.assignment_outlined,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        e['title'],
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.35,
+                          fontWeight:
+                              active ? FontWeight.w700 : FontWeight.w500,
+                          color:
+                              active
+                                  ? colors.onSurface
+                                  : colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        stamp,
+                        style: TextStyle(
+                          color: colors.onSurfaceVariant,
+                          fontSize: 13,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (active)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: colors.primary,
+                    ),
+                    child: const SizedBox.square(dimension: 9),
+                  )
+                else
+                  Icon(
+                    Icons.check_rounded,
+                    size: 16,
+                    color: colors.onSurfaceVariant,
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              '$unread unread · Pakistan time',
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+            if (unread > 0)
+              TextButton(
+                onPressed: () {
+                  desk.markRead(items);
+                  feedback(context, 'All reminders marked read');
+                },
+                child: const Text('Mark all read'),
+              ),
+          ],
+        ),
+        if (items.isEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 36),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.notifications_none_rounded,
+                  color: colors.primary,
+                  size: 36,
+                ),
+                const SizedBox(height: 14),
+                const Heading('You’re caught up'),
+                const Text(
+                  'Class and assignment reminders will appear here.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        for (final name in ['Today', 'Upcoming', 'Earlier', 'From sync'])
+          if (items.any((e) => group(e) == name)) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 18, bottom: 10),
+              child: Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Material(
+              color: colors.surface,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                side: BorderSide(color: colors.outlineVariant),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                children: [
+                  for (final (i, e)
+                      in items.where((e) => group(e) == name).indexed) ...[
+                    if (i > 0)
+                      Divider(
+                        height: 1,
+                        indent: 68,
+                        color: colors.outlineVariant,
+                      ),
+                    tile(e),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        const SizedBox(height: 18),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            icon: const Icon(Icons.tune_rounded, size: 20),
+            onPressed: () => edit(context, 'profile', desk.profile),
+            label: const Text('Reminder preferences'),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 Future<void> edit(BuildContext context, String kind, [RowData? old]) async {
@@ -637,36 +881,7 @@ class _StudentState extends State<StudentPage> {
               subtitle: Text("${e['detail']}\n${e['info']}"),
             ),
         ],
-        if (page == 9) ...[
-          const Text('Class and assignment reminders · Pakistan time'),
-          if (desk.inbox.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 24),
-              child: Text(
-                'You’re caught up. Set your reminder time in Profile.',
-              ),
-            ),
-          for (final e in desk.inbox)
-            ListTile(
-              leading: Icon(
-                desk.unread(e)
-                    ? Icons.notifications_active_outlined
-                    : Icons.done,
-              ),
-              title: Text(e['title']),
-              subtitle: Text(desk.unread(e) ? 'Tap to mark read' : 'Read'),
-              onTap:
-                  () => desk.save({
-                    'kind': 'read',
-                    'id': 'read:${e['id']}',
-                    'title': e['title'],
-                  }),
-            ),
-          TextButton(
-            onPressed: () => edit(context, 'profile', desk.profile),
-            child: const Text('Reminder preferences'),
-          ),
-        ],
+        if (page == 9) NotificationCenter(),
         if (page == 10) ...[
           Heading(
             desk.profile['title'] ??

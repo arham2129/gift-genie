@@ -1,0 +1,225 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Setup Python",
+      "type": "process",
+      "command": "uv",
+      "args": [
+        "venv",
+        "--allow-existing",
+        "--python",
+        "3.12",
+        ".venv"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Install dependencies",
+      "type": "process",
+      "command": "uv",
+      "args": [
+        "pip",
+        "install",
+        "--python",
+        "${workspaceFolder}/.venv/Scripts/python.exe",
+        "-r",
+        "requirements-local.txt"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter packages",
+      "type": "shell",
+      "command": "${workspaceFolder}/../flutter/bin/flutter.bat",
+      "args": [
+        "pub",
+        "get"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Prepare models",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "scripts.models"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Index Q&A",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "scripts.inspect_rag"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Trace question",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "scripts.inspect_rag",
+        "${input:question}"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Serve RAG",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "uvicorn",
+        "api.local:app",
+        "--port",
+        "8765"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Python tests",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Backend tests",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "scripts.campus",
+        "test"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Python lint",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "ruff",
+        "check",
+        "app",
+        "api",
+        "rag",
+        "backend",
+        "scripts",
+        "tests"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter lint",
+      "type": "shell",
+      "command": "${workspaceFolder}/../flutter/bin/flutter.bat",
+      "args": [
+        "analyze",
+        "lib",
+        "test"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Flutter tests",
+      "type": "shell",
+      "command": "${workspaceFolder}/../flutter/bin/flutter.bat",
+      "args": [
+        "test"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Android USB tunnel",
+      "type": "process",
+      "command": "adb",
+      "args": [
+        "reverse",
+        "tcp:8765",
+        "tcp:8765"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Offline demo APK",
+      "type": "shell",
+      "command": "${workspaceFolder}/../flutter/bin/flutter.bat",
+      "args": [
+        "build",
+        "apk",
+        "--flavor",
+        "demo",
+        "--release",
+        "--no-tree-shake-icons"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Bootstrap",
+      "dependsOn": [
+        "Setup Python",
+        "Install dependencies",
+        "Flutter packages",
+        "Prepare models",
+        "Index Q&A"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "Check all",
+      "dependsOn": [
+        "Python lint",
+        "Python tests",
+        "Backend tests",
+        "Flutter lint",
+        "Flutter tests"
+      ],
+      "dependsOrder": "sequence",
+      "problemMatcher": []
+    },
+    {
+      "label": "Check local",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Python lint",
+        "Python tests",
+        "Flutter lint",
+        "Flutter tests"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Browse Q&A folder",
+      "type": "shell",
+      "command": "code",
+      "args": [
+        "--add",
+        "${userHome}/Downloads/JSON dataset"
+      ],
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "question",
+      "type": "promptString",
+      "description": "Question for retrieval trace"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv/Scripts/python.exe",
+  "python.testing.unittestEnabled": true,
+  "python.testing.unittestArgs": [
+    "-s",
+    "tests",
+    "-v"
+  ],
+  "dart.flutterSdkPath": "${workspaceFolder}/../flutter",
+  "files.exclude": {
+    ".dart_tool": true,
+    "**/__pycache__": true,
+    ".venv": true,
+    "build": true,
+    ".ruff_cache": true,
+    ".mypy_cache": true
+  },
+  "search.exclude": {
+    "data/embeddings/**": true,
+    "data/models/**": true,
+    "logs/**": true
+  },
+  "[dart]": {
+    "editor.formatOnSave": true
+  },
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true
+  },
+  "dart.env": {
+    "ANDROID_HOME": "${env:LOCALAPPDATA}/Android/Sdk",
+    "FLUTTER_PREBUILT_ENGINE_VERSION": "cf56914b326edb0ccb123ffdc60f00060bd513fa",
+    "JAVA_HOME": "${workspaceFolder}/../gift-jdk",
+    "GIT_CONFIG_COUNT": "0"
+  }
+}
+

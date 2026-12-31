@@ -1,0 +1,147 @@
+{
+  "prompts": {
+    "Degree progress": [
+      "How many credits remain?",
+      "Which courses are recommended this semester?",
+      "Prerequisites and co-requisites for CS302?",
+      "When can I graduate?"
+    ],
+    "GPA, faculty and fees": [
+      "What is my CGPA?",
+      "Minimum CGPA for good standing?",
+      "Who teaches my enrolled courses?",
+      "Semester fees?"
+    ],
+    "Credit transfer": [
+      "What are the credit transfer rules?",
+      "Which transfer documents are required?",
+      "Change department",
+      "How do I transfer out of GIFT?"
+    ],
+    "Grades and conduct": [
+      "How do I appeal an F grade?",
+      "Appeal a disciplinary decision",
+      "Conduct points",
+      "Academic UMC points"
+    ]
+  },
+  "starters": [
+    [
+      "🎓",
+      "Check my remaining credits",
+      "How many credits remain?"
+    ],
+    [
+      "📅",
+      "Plan this semester’s courses",
+      "Which courses are recommended this semester?"
+    ],
+    [
+      "🧾",
+      "Show my semester fees",
+      "Semester fees?"
+    ]
+  ],
+  "greeting": "Good {period} 👋",
+  "intro": "How can I help with your degree?",
+  "demoIntro": "What shall we explore in the demo?",
+  "fallback": "I couldn’t verify this answer. Please clarify your program or ask your batch advisor.",
+  "unavailable": "The local knowledge service is unavailable. Please try again or ask your batch advisor.",
+  "templates": {
+    "profile": "{name}\n{label}",
+    "transcript": "Earned · {earned} of {total} credits\n{courses}",
+    "fees": "Semester charges · PKR {sum}\nTuition {tuition} · Lab {lab} · Services {services}\nExcludes any adjustments or payments.",
+    "faculty": "{courses}",
+    "gpa": "CGPA · {cgpa}",
+    "prerequisites": "{code} · {title}\nPrerequisites · {pre}\nCo-requisites · {co}\nMissing · {missing}",
+    "graduation": "Projected finish · {finish}\nAssumes all eight terms on schedule, including outstanding requirements. Not a degree audit.",
+    "credits": "{earned} of {total} credits completed · {remaining} remaining\nDegree plan · {core} core and {elective} elective credits. Enrolled courses are excluded from earned hours.",
+    "recommended": "Suggested this term · prerequisites met\n{courses}",
+    "grid": "Handbook {code} · {entry}. This is a reference band, not a portal balance."
+  },
+  "recordTerms": {
+    "profile": [
+      "my profile",
+      "my intake",
+      "my program",
+      "who am i",
+      "which semester am i in"
+    ],
+    "transcript": [
+      "my transcript",
+      "completed courses",
+      "passed courses",
+      "completed subjects"
+    ],
+    "fees": [
+      "my fees",
+      "my semester fees",
+      "semester fees",
+      "semester fee structure",
+      "my tuition",
+      "fees this semester",
+      "my fee breakdown",
+      "my semester fee"
+    ],
+    "faculty": [
+      "who teaches",
+      "my faculty",
+      "my instructors",
+      "my teachers",
+      "my enrolled courses"
+    ],
+    "gpa": [
+      "my cgpa",
+      "my gpa",
+      "current cgpa",
+      "my current gpa",
+      "my current cgpa"
+    ],
+    "prerequisites": [
+      "prerequisite",
+      "prerequisites",
+      "co requisites",
+      "corequisites",
+      "pre requisites",
+      "pre reqs"
+    ],
+    "graduation": [
+      "when can i graduate",
+      "when will i graduate",
+      "graduation timeline",
+      "finish my degree"
+    ],
+    "credits": [
+      "remaining credits",
+      "credits remaining",
+      "credits remain",
+      "credit hours remaining",
+      "credits completed",
+      "completed credits",
+      "credits left",
+      "degree progress",
+      "academic progress",
+      "credits have i completed",
+      "credits do i have left",
+      "how many credits remain",
+      "remaining credit hours",
+      "what credits remain"
+    ],
+    "recommended": [
+      "which courses this semester",
+      "which courses are recommended",
+      "recommend courses",
+      "recommended courses",
+      "take this semester",
+      "subjects this semester"
+    ]
+  },
+  "noData": "None listed",
+  "review": "Confirm the policy, dates and your individual eligibility with your batch advisor.",
+  "ambiguous": "The question requires clarification or an individual decision.",
+  "initial": "No verified record or matching source.",
+  "ends": {
+    "Fall 2026": "Spring 2030",
+    "Spring 2027": "Fall 2030"
+  }
+}

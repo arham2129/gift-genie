@@ -1,0 +1,46 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+import 'advisor.dart';
+
+abstract interface class AdvisorRepository {
+  Future<Advice> ask(Advisor context, String question);
+}
+
+class LocalAdvisorRepository implements AdvisorRepository {
+  final String endpoint;
+  final http.Client? client;
+  const LocalAdvisorRepository({
+    this.client,
+    this.endpoint = const String.fromEnvironment(
+      'GIFT_RAG_URL',
+      defaultValue: kDebugMode ? 'http://127.0.0.1:8765/api/advisor/ask' : '',
+    ),
+  });
+  @override
+  Future<Advice> ask(Advisor context, String question) async {
+    final personal = context.recordEvidence(question);
+    if (personal != null) return personal;
+    if (endpoint.isEmpty) return context.offlinePolicy(question);
+    try {
+      final send = client?.post ?? http.post;
+      final result = await send(
+        Uri.parse(endpoint),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'question': question}),
+      ).timeout(const Duration(seconds: 30));
+      if (result.statusCode != 200) throw const FormatException();
+      final Json row = jsonDecode(utf8.decode(result.bodyBytes));
+      final refs = List<String>.from(row['citations']);
+      if (row['mode'] == 'abstain' || refs.isEmpty) return context.missing;
+      final String text = row['answer'];
+      if (text.trim().isEmpty) return context.missing;
+      return Advice(text, refs);
+    } catch (_) {
+      final local = context.offlinePolicy(question);
+      return local.sources.isEmpty
+          ? Advice(context.copy['unavailable'], [], context.copy['initial'])
+          : local;
+    }
+  }
+}
