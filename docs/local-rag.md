@@ -25,7 +25,7 @@ The importer requires nonempty strings. Each pair is one retrieval unit. It hash
 ```powershell
 .venv/Scripts/python.exe -m scripts.inspect_rag
 .venv/Scripts/python.exe -m scripts.inspect_rag "When does the sample lab open?"
-.venv/Scripts/python.exe -m uvicorn api.local:app --port 8765
+.venv/Scripts/python.exe -m uvicorn api.local:app --no-access-log --port 8765
 ```
 
 ## Request path

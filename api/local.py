@@ -5,9 +5,9 @@ import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.guards import protect
 from app.advising import CUTOFF, MARGIN, AdvisorService
 from rag.index import JsonIndex, MiniLM, log
 from rag.reader import reader
@@ -57,20 +57,15 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Gift Genie local advisor", lifespan=lifespan)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:7357", "http://127.0.0.1:7357"],
-    allow_methods=["POST"],
-    allow_headers=["Content-Type"],
-)
+protect(app, maximum=4096)
 
 
 class Query(BaseModel):
-    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    model_config = ConfigDict(strict=True, str_strip_whitespace=True, extra="forbid")
     program: str | None = Field(None, max_length=60)
     intake: str | None = Field(None, max_length=40)
     semester: int | None = Field(None, ge=1, le=16)
-    question: str = Field(min_length=2, max_length=350)
+    question: str = Field(min_length=2, max_length=350, pattern=r"^[^\x00]+$")
 
 
 @app.get("/health")

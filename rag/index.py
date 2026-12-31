@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from .context import credit_mismatch, intent, programs, source_program
+from .verification import Note, load_notes
 
 
 def snapshot(hashes):
@@ -76,6 +77,7 @@ class Hit:
     raw: float | None = None
     structured: bool = False
     program: str = ""
+    note: Note | None = None
 
 
 def source_path():
@@ -85,7 +87,7 @@ def source_path():
 
 
 class JsonIndex:
-    def __init__(self, encoder, folder=None, cache=None):
+    def __init__(self, encoder, folder=None, cache=None, *, sidecar=None):
         start = time.perf_counter()
         self.encoder = encoder
         folder = folder or source_path()
@@ -182,10 +184,22 @@ class JsonIndex:
         finally:
             db.close()
         # Immutable per-index features. Never retain student queries.
+        fingerprint = snapshot(hashes)
+        if (
+            sidecar is None
+            and folder.resolve() == (ROOT / "data/json_dataset").resolve()
+        ):
+            sidecar = ROOT / "data/verification.json"
+        scope = {
+            row[0]: (m.program, m.intake) for row, m in zip(self.rows, self.metadata)
+        }
+        self.notes, verification = load_notes(sidecar, fingerprint, scope)
         self.unverified = {
             (m.program, m.term)
-            for m, (_, _, answer, _) in zip(self.metadata, self.rows)
-            if m.load and credit_mismatch(answer)
+            for m, (src, _, answer, _) in zip(self.metadata, self.rows)
+            if m.load
+            and credit_mismatch(answer)
+            and not (src in self.notes and self.notes[src].action == "caution")
         }
 
         self.features = []
@@ -193,8 +207,8 @@ class JsonIndex:
             text = norm(question)
             self.features.append((text, frozenset(text.split())))
         manifest = json.loads((ROOT / "data/manifest.json").read_text())
-        fingerprint = snapshot(hashes)
         self.stats = {
+            "verification": verification,
             "dataset": folder.relative_to(ROOT).as_posix()
             if folder.is_relative_to(ROOT)
             else "external",
@@ -264,6 +278,7 @@ class JsonIndex:
                     raw,
                     target.load,
                     meta.program,
+                    self.notes.get(src),
                 )
             )
         hits.sort(key=lambda h: (h.score, h.raw), reverse=True)

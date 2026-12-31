@@ -9,7 +9,7 @@ from rag.index import ROOT, digest, norm, snapshot, source_path
 
 def validate(folder):
     findings = []
-    seen = defaultdict(dict)
+    seen: defaultdict[str, dict[str,str]] = defaultdict(dict)
     hashes = {}
     for path in sorted(folder.rglob("*.json")):
         raw = path.read_bytes()

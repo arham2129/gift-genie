@@ -16,13 +16,13 @@ export DATABASE_URL="postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:55433/
 docker compose up -d --wait
 flutter pub get
 flutter build web --no-web-resources-cdn --no-tree-shake-icons
-python -m uvicorn backend.site:app --host 127.0.0.1 --port 8000 &
+python -m uvicorn backend.site:app --no-access-log --host 127.0.0.1 --port 8000 &
 SERVER_PID=$!
 # Wait for “Application startup complete” before running the seed.
 python -m backend.seed
 ```
 
-Visit [the dashboard](http://127.0.0.1:8000) and [API explorer](http://127.0.0.1:8000/api/docs). Keep the generated credentials in a secure local store for subsequent sessions with the same database volume. Stop with `kill "$SERVER_PID"` and `docker compose down`. To run the API alone use `python -m uvicorn backend.main:app` with no /api prefix. For Android supply a reachable HTTPS endpoint via `flutter run --flavor standard --dart-define=GIFT_API_URL=https://your-host.example/api`. Android requires a configured Flutter Android toolchain.
+Visit [the dashboard](http://127.0.0.1:8000) and [API explorer](http://127.0.0.1:8000/api/docs). Keep the generated credentials in a secure local store for subsequent sessions with the same database volume. Stop with `kill "$SERVER_PID"` and `docker compose down`. To run the API alone use `python -m uvicorn backend.main:app --no-access-log` with no /api prefix. For Android supply a reachable HTTPS endpoint via `flutter run --flavor standard --dart-define=GIFT_API_URL=https://your-host.example/api`. Android requires a configured Flutter Android toolchain.
 
 ### Optional local semantic search
 

@@ -12,6 +12,8 @@ from tests.test_local import Encoder
 
 
 class Synthetic(unittest.TestCase):
+    service: AdvisorService
+
     @classmethod
     def setUpClass(cls):
         with (
@@ -49,7 +51,9 @@ class Synthetic(unittest.TestCase):
             self.assertEqual(reply["citations"], ["imaginary.json#4"])
         self.assertEqual(self.ask(q)["source_label"], "Advisor Q&A")
         self.assertEqual(self.ask(q, None)["reason"], "program_required")
-        self.assertEqual(self.ask("BSSE or BSCS?")["display_reason"], "program_required")
+        self.assertEqual(
+            self.ask("BSSE or BSCS?")["display_reason"], "program_required"
+        )
 
     def test_scope(self):
         q = "Where does the moon rover club meet?"

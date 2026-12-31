@@ -56,6 +56,8 @@ app.*.map.json
 /android/app/release
 
 .env*
+!.env.example
+.pytest_cache/
 *.key
 *.pem
 __pycache__/
@@ -77,3 +79,4 @@ __pycache__/
 *.keystore
 secrets.*
 credentials.*
+/data/verification.json

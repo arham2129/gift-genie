@@ -14,16 +14,27 @@ MARGIN = 0.045
 
 
 def equivalent(a, b):
+    if a.note is not None or b.note is not None:
+        return (
+            a.note is b.note
+            and a.program == b.program
+            and norm(a.question) == norm(b.question)
+        )
     if norm(a.answer) == norm(b.answer):
         return True
     if a.structured and b.structured and a.program == b.program:
         totals = [re.search(r"\b(\d+) credit", h.answer.lower()) for h in (a, b)]
-        return all(totals) and totals[0][1] == totals[1][1]
+        left, right = totals
+        return left is not None and right is not None and left[1] == right[1]
     return False
 
 
 class Repository(Protocol):
-    def search(self, question: str, **context) -> list[Hit]: ...
+    stats: dict
+
+    def search(
+        self, question: str, program=None, intake=None, semester=None, stages=None
+    ) -> list[Hit]: ...
 
 
 class Reader(Protocol):
@@ -56,7 +67,7 @@ class AdvisorService:
         self, question, trace=False, *, program=None, intake=None, semester=None
     ):
         started = time.perf_counter()
-        stages = {"queue_ms": 0, "reader_ms": 0}
+        stages: dict[str, float] = {"queue_ms": 0, "reader_ms": 0}
         hits = self.store.search(
             question, program=program, intake=intake, semester=semester, stages=stages
         )
@@ -88,7 +99,12 @@ class AdvisorService:
                 text = top.answer
                 mode = "extractive"
                 reason = ""
-                if top.structured or can_quote(question, top, other):
+                if top.note:
+                    mode = "review_" + top.note.action
+                    text = top.note.text
+                    if top.note.action == "reminder":
+                        text = top.answer + "\n\n" + text
+                elif top.structured or can_quote(question, top, other):
                     mode = "source_quote"
                 elif self.reader:
                     try:
@@ -148,11 +164,11 @@ class AdvisorService:
                 else text
             )
             or "I could not verify this from the available sources. Please clarify your program or ask your batch advisor.",
-            citations=[top.source] if text else [],
+            citations=[top.source] if text and top else [],
             **meta,
         )
         # Presentation hints only. Keep the original citation and ranking for audits.
-        if text:
+        if text and top:
             degree = (
                 top.program
                 if getattr(self.store, "stats", {}).get("snapshot_match") is True
@@ -169,5 +185,7 @@ class AdvisorService:
                 # Weak evidence of any coverage. Never claim the topic is impossible.
                 result["display_reason"] = "outside_records"
         if trace:
-            result["chunks"] = [asdict(h) for h in hits]
+            result["chunks"] = [
+                {k: v for k, v in asdict(h).items() if k != "note"} for h in hits
+            ]
         return result

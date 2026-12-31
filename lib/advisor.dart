@@ -41,7 +41,12 @@ class Advice {
   final String text;
   final List<String> sources;
   final String reason;
-  const Advice(this.text, this.sources, [this.reason = '']);
+  final List<String> choices;
+  const Advice(this.text, this.sources, [this.reason = ''])
+    : choices = const [];
+  const Advice.prompt(this.text, this.choices)
+    : reason = '',
+      sources = const [];
   bool get review => reason.isNotEmpty;
 }
 
@@ -134,6 +139,13 @@ class Advisor {
       for (final e in (copy['recordTerms'] as Json).entries)
         if ((e.value as List).cast<String>().any(has)) e.key,
     };
+    // Treat billing rules as policy questions, even when they mention semester fees.
+    if (intents.contains('fees') &&
+        RegExp(
+          r'\b(calculate|calculated|calculation|calculating|round|rounded|rounding|drop|dropping|dropped|adjusted|adjustments)\b',
+        ).hasMatch(q)) {
+      intents.remove('fees');
+    }
     if (codes.isNotEmpty &&
         intents.isEmpty &&
         codes.singleOrNull?.toLowerCase() == q)

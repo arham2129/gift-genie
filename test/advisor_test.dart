@@ -4,17 +4,63 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gift_genie/advisor.dart';
 import 'package:gift_genie/main.dart';
+import 'package:gift_genie/advisor_flow.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Advisor a;
   setUp(() async {
+    rootBundle.clear();
     a = Advisor(
       await readFixture('roadmap'),
       await readFixture('policy'),
       await const SampleUniversity('Fall 2026').snapshot(),
     );
   });
+  test('private follow-up state and scoped lookup', () async {
+    final flow = AdvisorFlow();
+    final guide = await OpenGuide.instance;
+    expect(
+      flow.next(a, 'Can I take this in summer?', guide)!.choices,
+      contains('Other'),
+    );
+    expect(flow.next(a, 'CS301', guide)!.choices, contains('Repeat'));
+    expect(flow.next(a, 'Repeat', guide)!.text, contains('grade replacement'));
+    expect(flow.active, isFalse);
+    flow.next(a, 'How many credits per semester?', guide);
+    expect(flow.next(a, 'Other', guide)!.review, isTrue);
+    expect(
+      flow
+          .next(a, 'What is the normal HEC semester load?', guide)!
+          .sources
+          .first,
+      contains('HEC'),
+    );
+  });
+
+  testWidgets('mobile reply by chip and keyboard', (t) async {
+    rootBundle.clear();
+    t.view.physicalSize = const Size(360, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(const Genie());
+    await t.pumpAndSettle();
+    Future<void> send(String text) async {
+      await t.enterText(find.byType(TextField).first, text);
+      await t.testTextInput.receiveAction(TextInputAction.send);
+      await t.pumpAndSettle();
+    }
+
+    await send('How many credits per semester?');
+    await t.tap(find.text('BSCS demo plan'));
+    await t.pumpAndSettle();
+    expect(find.text('Which semester are you planning for?'), findsOneWidget);
+    await send('6');
+    expect(find.textContaining('sample plan lists'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   test('curriculum invariants and graduation by intake', () {
     expect(a.courses.length, 40);
     expect(a.courses.map((c) => c['code']).toSet(), hasLength(40));

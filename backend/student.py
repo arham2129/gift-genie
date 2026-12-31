@@ -24,6 +24,7 @@ PKT = timezone(timedelta(hours=5))
 
 
 class Credentials(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
     handle: str = Field(pattern=r"^[a-z0-9_]{3,32}$")
     password: str = Field(min_length=10, max_length=128)
 
@@ -146,6 +147,7 @@ class Entry(BaseModel):
 
 
 class Snapshot(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
     revision: int = Field(ge=0)
     operation: str = Field(min_length=8, max_length=100)
     entries: list[Entry] = Field(max_length=1000)

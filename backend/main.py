@@ -9,6 +9,8 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
+from api.guards import protect
+
 from . import rag, store, student, university
 
 log = logging.getLogger("uvicorn.error")
@@ -57,6 +59,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="GIFT Genie", lifespan=lifespan)
+protect(app, maximum=8_388_608, limit=180)
 app.include_router(student.router)
 app.include_router(university.router)
 
@@ -146,6 +149,8 @@ async def ask(query: Question):
 
 @app.get("/search")
 async def search(q: str):
+    if not 1 <= len(q.strip()) <= 350 or "\x00" in q:
+        raise HTTPException(422, "Invalid search")
     async with store.database() as c:
         await c.execute(
             """SELECT DISTINCT ON (p.doc) p.doc,j.title,p.body,p.pos FROM passages p

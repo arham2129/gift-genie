@@ -13,7 +13,7 @@ def main():
         sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite).wasSuccessful())
     import uvicorn
 
-    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, loop="asyncio")
+    uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, loop="asyncio", access_log=False)
 
 
 if __name__ == "__main__":

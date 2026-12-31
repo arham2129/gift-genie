@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'advisor_repository.dart';
 import 'advisor_copy.dart';
+import 'advisor_flow.dart';
 import 'advisor.dart';
 import 'main.dart' show api, Heading;
 import 'navigation.dart';
@@ -15,6 +16,7 @@ typedef Turn =
     ({String question, Advice reply, bool expanded, Attachment? attachment});
 
 class Conversation {
+  final flow = AdvisorFlow();
   bool pinned = false;
   final turns = <Turn>[];
   String draft = '';
@@ -22,18 +24,35 @@ class Conversation {
   String get title => turns.first.question;
   Map<String, dynamic> toJson() => {
     'pinned': pinned,
+    if (flow.active) 'followup': [flow.slot!.name, flow.original, flow.course],
     'turns': [
       for (final t in turns)
-        [t.question, t.reply.text, t.reply.sources, t.reply.reason, t.expanded],
+        [
+          t.question,
+          t.reply.text,
+          t.reply.sources,
+          t.reply.reason,
+          t.expanded,
+          t.reply.choices,
+        ],
     ],
   };
   Conversation();
   Conversation.restore(Map<String, dynamic> saved) {
     pinned = saved['pinned'];
+    final pending = saved['followup'];
+    if (pending != null) {
+      flow.slot = Slot.values.byName(pending[0]);
+      flow.original = pending[1];
+      flow.course = pending[2];
+    }
     for (final row in saved['turns']) {
       turns.add((
         question: row[0] as String,
-        reply: Advice(row[1], List<String>.from(row[2]), row[3]),
+        reply:
+            row.length > 5 && row[5].isNotEmpty
+                ? Advice.prompt(row[1], List<String>.from(row[5]))
+                : Advice(row[1], List<String>.from(row[2]), row[3]),
         expanded: row[4] as bool,
         attachment: null,
       ));
@@ -424,14 +443,28 @@ class _AssistantState extends State<Assistant> {
     final expanded = sources;
     final attached = screening == null ? origin.pending : null;
     setState(() => busy = true);
-    final reply = screening ?? await repository.ask(a, q);
+    if (screening != null) origin.flow.cancel();
+    final previous = origin.flow.active ? origin.flow.original : '';
+    final reply =
+        screening ??
+        origin.flow.next(a, q, await OpenGuide.instance) ??
+        await repository.ask(a, q);
     if (!mounted) return;
     setState(() => busy = false);
     if (origin != current) return;
     if (screening == null && field.text.trim() == q) field.clear();
     setState(
       () => turns.add((
-        question: q,
+        question:
+            previous.isNotEmpty &&
+                    reply.review &&
+                    origin.flow.original == previous
+                ? [
+                  previous,
+                  if (origin.flow.course.isNotEmpty) origin.flow.course,
+                  q,
+                ].join(' · ')
+                : q,
         reply: reply,
         expanded: expanded,
         attachment: attached,
@@ -496,7 +529,48 @@ class _AssistantState extends State<Assistant> {
     );
   }
 
-  Widget response(Advisor a, Advice reply, String question, bool expanded) {
+  Widget response(
+    Advisor a,
+    Advice reply,
+    String question,
+    bool expanded,
+    bool last,
+  ) {
+    if (reply.choices.isNotEmpty) {
+      final theme = Theme.of(context);
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(reply.text, style: theme.textTheme.titleMedium),
+            if (last && current.flow.active) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final option in reply.choices)
+                    ActionChip(
+                      label: Text(option),
+                      onPressed: busy ? null : () => send(a, option),
+                    ),
+                ],
+              ),
+              Text(
+                'Or type your reply below',
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ],
+        ),
+      );
+    }
     final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -507,7 +581,7 @@ class _AssistantState extends State<Assistant> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                reply.review ? 'Genie · Advisor review needed' : 'Genie',
+                'Genie',
                 style: TextStyle(
                   fontWeight: FontWeight.w700,
                   color: colors.primary,
@@ -570,7 +644,9 @@ class _AssistantState extends State<Assistant> {
               ),
             ),
         if (reply.review) ...[const SizedBox(height: 12), Text(reply.reason)],
-        if (reply.review)
+        if (reply.review &&
+            reply != advisorFallback('outside_records') &&
+            reply != advisorFallback('connection'))
           TextButton.icon(
             onPressed: () => draft(a, question, reply),
             icon: const Icon(Icons.forward_to_inbox_outlined),
@@ -1048,6 +1124,7 @@ class _AssistantState extends State<Assistant> {
                                 turns[i].reply,
                                 turns[i].question,
                                 turns[i].expanded,
+                                i == turns.length - 1,
                               ),
                               const SizedBox(height: 12),
                             ],
