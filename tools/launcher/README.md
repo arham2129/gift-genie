@@ -27,3 +27,7 @@ The installer publishes a framework-dependent Release app in `bin/Release/panel/
 adb -s SERIAL reverse --list
 adb -s SERIAL reverse --remove tcp:PORT
 ```
+
+## Check an existing setup
+
+Run `powershell.exe -NoProfile -File scripts/start_dev.ps1 -CheckWorkspace` at the repository root to verify the configured tools and any running local API without taking over a device. The built executable also accepts `--check-workspace` for a quiet configuration check. Exit code zero means the paths and launch arguments resolved. Bootstrap installs `requirements/local.txt`. The USB session requires a matching private snapshot. An externally started API stays running when the panel stops.

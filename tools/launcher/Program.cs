@@ -4,8 +4,14 @@ using System.Collections.Concurrent;
 static class Program
 {
     [STAThread]
-    static void Main()
+    static void Main(string[] args)
     {
+        if (args is ["--check-workspace"]) {
+            var ws=new Workspace();
+            var files=new[]{ws.Python,ws.Adb,Path.Combine(ws.Sdk,"bin","flutter.bat"),"requirements/local.txt"};
+            Environment.ExitCode=files.All(File.Exists) && ws.ApiArgs.Contains("api.local:app") && ws.FlutterArgs.Contains(ws.Url) ? 0 : 1;
+            return;
+        }
         ApplicationConfiguration.Initialize();
         using var single=new Mutex(true,@"Local\GiftGeniePanel",out bool first);
         if (!first) { MessageBox.Show("Gift Genie is already open."); return; }

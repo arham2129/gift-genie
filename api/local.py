@@ -1,13 +1,14 @@
 """Loopback-only advisor service independent of the optional PostgreSQL stack."""
 
 import os
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.advising import AdvisorService
+from app.advising import CUTOFF, MARGIN, AdvisorService
 from rag.index import JsonIndex, MiniLM, log
 from rag.reader import reader
 
@@ -24,10 +25,24 @@ def _watch_launcher():
 @asynccontextmanager
 async def lifespan(app):
     try:
-        store = JsonIndex(MiniLM())
+        start = time.perf_counter()
+        encoder = MiniLM()
+        ready = time.perf_counter()
+        store = JsonIndex(encoder)
+        indexed = time.perf_counter()
         app.state.service = AdvisorService(store, reader())
         app.state.info = {
             **store.stats,
+            "encoder": "MiniLM ONNX",
+            "ranking": "hybrid + structured curriculum lookup",
+            "encoder_version": str(encoder.version),
+            "cutoff": CUTOFF,
+            "margin": MARGIN,
+            "startup_ms": {
+                "encoder": round(1000 * (ready - start)),
+                "index": round(1000 * (indexed - ready)),
+                "reader": round(1000 * (time.perf_counter() - indexed)),
+            },
             "reader": "qwen" if app.state.service.reader else "extractive",
         }
         log("ready", **app.state.info)
@@ -52,6 +67,9 @@ app.add_middleware(
 
 class Query(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    program: str | None = Field(None, max_length=60)
+    intake: str | None = Field(None, max_length=40)
+    semester: int | None = Field(None, ge=1, le=16)
     question: str = Field(min_length=2, max_length=350)
 
 
@@ -62,4 +80,4 @@ def health():
 
 @app.post("/api/advisor/ask")
 def ask(query: Query):
-    return app.state.service.answer(query.question)
+    return app.state.service.answer(**query.model_dump())

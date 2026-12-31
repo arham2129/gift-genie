@@ -23,7 +23,7 @@ sealed class Session(Workspace ws, Action<int,string> log, Action<int,string,boo
     {
         try {
             var h=JsonSerializer.Deserialize<JsonElement>(await http.GetStringAsync(ws.Url+"/health"));
-            return h.GetProperty("pairs").GetInt32()>0 && h.GetProperty("reader").GetString() is "qwen" or "extractive";
+            return h.GetProperty("snapshot_match").GetBoolean() && h.GetProperty("encoder").GetString()=="MiniLM ONNX" && h.GetProperty("pairs").GetInt32()>0 && h.GetProperty("reader").GetString() is "qwen" or "extractive";
         } catch { return false; }
     }
     async Task<int> Tunnel(string? device=null)

@@ -6,6 +6,24 @@ Open [Gift Genie.code-workspace](Gift%20Genie.code-workspace) in VS Code. Follow
 
 GIFT Genie helps students check degree progress, choose courses and find the policy behind an answer. When the record is incomplete or a decision needs approval, students can prepare a request for their batch advisor.
 
+## Where to find things
+
+| Folder | Purpose |
+| --- | --- |
+| [Private Q&A](data/json_dataset/) | Place the privately shared zip here and extract it. |
+| [Source documents](data/source_docs/) | Original reference material for review. |
+| [Embeddings](data/embeddings/) and [models](data/models/) | Generated search index and downloaded AI files. |
+| [Outputs](outputs/) and [logs](logs/) | Local validation reports and troubleshooting details. |
+| `api/`, `app/` and `rag/` | Local advisor endpoint, answer decisions and search. |
+| `backend/` | Campus service, Guides and the future university provider. |
+| `lib/`, `assets/`, `android/` and `web/` | Flutter application and platform resources. Keep the registered campus.jpg at the root. |
+| `test/` and `tests/` | Flutter tests and Python tests respectively. |
+| `scripts/`, `tools/launcher/` and [requirements](requirements/) | Development tasks, Windows launcher and Python packages. |
+
+For a first run open **Terminal → Run Task → Bootstrap** in VS Code. After replacing private files run **Index Q&A**, restart **Local RAG**, then check [service health](http://127.0.0.1:8765/health). A true `snapshot_match` means the file names and contents match [the shared fingerprint](data/manifest.json). Run `python -m scripts.validate_dataset` in the project environment to flag records for review.
+
+For public testing install `requirements/semantic.txt` and run `python -m unittest tests.test_synthetic`. This uses invented records and a test encoder. No private files or model downloads are needed.
+
 ## Advisor Preview · Android prerelease
 
 **[Download the Advisor Preview APK · 22.8 MiB](https://github.com/arham2129/gift-genie/releases/download/v2.1.0-preview.1/Gift-Genie-Advisor-Preview.apk)** · [Release notes](https://github.com/arham2129/gift-genie/releases/tag/v2.1.0-preview.1) · [SHA-256](https://github.com/arham2129/gift-genie/releases/download/v2.1.0-preview.1/Advisor-Preview.sha256)

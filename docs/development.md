@@ -9,7 +9,7 @@ Use Flutter 3.29.3, Dart 3.7.2, Python 3.12 and PostgreSQL 16 with the vector ex
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements/base.txt
 export POSTGRES_PASSWORD=$(python -c 'import secrets; print(secrets.token_hex(18))')
 export INGEST_TOKEN=$(python -c 'import secrets; print(secrets.token_hex(32))')
 export DATABASE_URL="postgresql://postgres:${POSTGRES_PASSWORD}@127.0.0.1:55433/postgres"
@@ -26,7 +26,7 @@ Visit [the dashboard](http://127.0.0.1:8000) and [API explorer](http://127.0.0.1
 
 ### Optional local semantic search
 
-Before starting the server, install `pip install -r requirements-semantic.txt`. Put [tokenizer.json](https://huggingface.co/Xenova/all-MiniLM-L6-v2/blob/main/tokenizer.json) and [model_quantized.onnx](https://huggingface.co/Xenova/all-MiniLM-L6-v2/blob/main/onnx/model_quantized.onnx) in a directory outside the repository. Rename the latter to `model.onnx` and export `GIFT_MODEL` with that directory’s absolute path. The worker backfills missing 384-dimensional embeddings. Leave the variable unset for lexical and hashed retrieval.
+Before starting the server, install `pip install -r requirements/semantic.txt`. Put [tokenizer.json](https://huggingface.co/Xenova/all-MiniLM-L6-v2/blob/main/tokenizer.json) and [model_quantized.onnx](https://huggingface.co/Xenova/all-MiniLM-L6-v2/blob/main/onnx/model_quantized.onnx) in a directory outside the repository. Rename the latter to `model.onnx` and export `GIFT_MODEL` with that directory’s absolute path. The worker backfills missing 384-dimensional embeddings. Leave the variable unset for lexical and hashed retrieval.
 
 ## API guide
 

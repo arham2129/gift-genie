@@ -1,6 +1,6 @@
 # Windows PowerShell 5.1+. Run this file from any directory.
 [CmdletBinding()]
-param([switch]$BackendOnly, [switch]$CheckOnly)
+param([switch]$BackendOnly, [switch]$CheckOnly, [switch]$CheckWorkspace)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -62,7 +62,7 @@ function Wait-Advisor([System.Diagnostics.Process]$Window) {
             }
             if ($schema.info.title -ne 'Gift Genie local advisor' -or
                 !$schema.paths.'/api/advisor/ask'.post -or
-                $health.reader -notin @('qwen','extractive') -or $health.pairs -lt 1) {
+                $health.reader -notin @('qwen','extractive') -or $health.pairs -lt 1 -or !$health.snapshot_match -or !$health.encoder) {
                 throw "Port $port failed the Gift Genie API identity or readiness check (PID $owner)."
             }
             if ((Get-Listener) -ne $owner) { throw 'API listener changed during startup.' }
@@ -123,6 +123,19 @@ try {
     if (!(Test-Path -LiteralPath $python)) { throw "Interpreter not found: $python" }
     $step = 'Check local RAG'
     $fix = "Inspect Get-NetTCPConnection -LocalPort $port -State Listen and Get-Process -Id <PID>. Close only a known conflicting service, then retry. For model errors run Prepare models and Index Q&A in VS Code. Check $base/health."
+    if ($CheckWorkspace) {
+        $settings = Get-Content -Raw -LiteralPath '.vscode\settings.json' | ConvertFrom-Json
+        $tasks = Get-Content -Raw -LiteralPath '.vscode\tasks.json' | ConvertFrom-Json
+        $install = $tasks.tasks | Where-Object label -eq 'Install dependencies'
+        $files = @($workspace, $install.args[-1],
+            (Join-Path (Expand-Setting $settings.'dart.flutterSdkPath') 'bin\flutter.bat'),
+            (Join-Path (Expand-Setting $settings.'dart.env'.ANDROID_HOME) 'platform-tools\adb.exe'),
+            (Join-Path (Expand-Setting $settings.'dart.env'.JAVA_HOME) 'bin\java.exe'))
+        foreach ($file in $files) { if (!(Test-Path -LiteralPath $file)) { throw "Missing $file" } }
+        if (Get-Listener) { Wait-Advisor }
+        Write-Step 'Workspace check complete. No sessions changed.'
+        return
+    }
     if ($BackendOnly) {
         $Host.UI.RawUI.WindowTitle = "Gift Genie RAG - $port"
         if (Get-Listener) { throw 'Another listener started first. Retry the main launcher.' }

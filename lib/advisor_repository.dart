@@ -27,7 +27,18 @@ class LocalAdvisorRepository implements AdvisorRepository {
       final result = await send(
         Uri.parse(endpoint),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'question': question}),
+        body: jsonEncode({
+          'question': question,
+          if (context.record != null &&
+              RegExp(
+                r'\b(sem\w*|sme\w*|credits?|courses?|curriculum|roadmap|degree|electives?|internships?|program|prerequisites?|graduation|subjects?|syllabus|bs\w*)\b',
+                caseSensitive: false,
+              ).hasMatch(question)) ...{
+            'program': context.record!['program'],
+            'intake': context.record!['intake'],
+            'semester': context.record!['term'],
+          },
+        }),
       ).timeout(const Duration(seconds: 30));
       if (result.statusCode != 200) throw const FormatException();
       final Json row = jsonDecode(utf8.decode(result.bodyBytes));

@@ -11,6 +11,13 @@ from pathlib import Path
 
 import numpy as np
 
+from .context import credit_mismatch, intent, programs, source_program
+
+
+def snapshot(hashes):
+    return digest(json.dumps(hashes, sort_keys=True, separators=(",", ":")).encode())
+
+
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "data/models"
 
@@ -66,15 +73,15 @@ class Hit:
     question: str
     answer: str
     score: float
+    raw: float | None = None
+    structured: bool = False
+    program: str = ""
 
 
 def source_path():
     if os.getenv("GIFT_SOURCE_DOCS"):
         return Path(os.environ["GIFT_SOURCE_DOCS"])
-    local = ROOT / "data/source_docs"
-    return (
-        local if any(local.rglob("*.json")) else Path.home() / "Downloads/JSON dataset"
-    )
+    return ROOT / "data/json_dataset"
 
 
 class JsonIndex:
@@ -84,6 +91,8 @@ class JsonIndex:
         folder = folder or source_path()
         cache = cache or ROOT / "data/embeddings/qa.sqlite3"
         cache.parent.mkdir(exist_ok=True, parents=True)
+        hashes = {}
+        self.metadata = []
         paths = sorted(folder.rglob("*.json"))
         if not paths:
             raise ValueError(f"No JSON files in {folder}")
@@ -102,7 +111,7 @@ class JsonIndex:
                 for path in paths:
                     name = path.relative_to(folder).as_posix()
                     raw = path.read_bytes()
-                    checksum = digest(raw)
+                    checksum = hashes[name] = digest(raw)
                     cached = db.execute(
                         "SELECT rows FROM sources WHERE path=? AND hash=?",
                         (name, checksum),
@@ -131,6 +140,15 @@ class JsonIndex:
                             (f"{name}#{i}", q, pair["answer"].strip(), key)
                         )
                         embeds[key] = q
+                    degree = source_program(pairs)
+                    for pair in pairs:
+                        self.metadata.append(
+                            intent(
+                                norm(pair["question"]),
+                                pair.get("program") or degree,
+                                pair.get("intake", ""),
+                            )
+                        )
                 vectors = {}
                 encoded = 0
                 for key, q in embeds.items():
@@ -164,11 +182,29 @@ class JsonIndex:
         finally:
             db.close()
         # Immutable per-index features. Never retain student queries.
+        self.unverified = {
+            (m.program, m.term)
+            for m, (_, _, answer, _) in zip(self.metadata, self.rows)
+            if m.load and credit_mismatch(answer)
+        }
+
         self.features = []
         for _, question, _, _ in self.rows:
             text = norm(question)
             self.features.append((text, frozenset(text.split())))
+        manifest = json.loads((ROOT / "data/manifest.json").read_text())
+        fingerprint = snapshot(hashes)
         self.stats = {
+            "dataset": folder.relative_to(ROOT).as_posix()
+            if folder.is_relative_to(ROOT)
+            else "external",
+            "sha256": fingerprint,
+            "snapshot_match": fingerprint == manifest["sha256"]
+            and len(paths) == manifest["files"],
+            "version": manifest["version"]
+            if fingerprint == manifest["sha256"]
+            else "custom",
+            "programs": sorted({m.program for m in self.metadata if m.program}),
             "files": len(paths),
             "pairs": len(self.rows),
             "changed": changed,
@@ -178,14 +214,65 @@ class JsonIndex:
         }
         log("ingest", **self.stats)
 
-    def search(self, question):
+    def search(self, question, program=None, intake=None, semester=None, stages=None):
+        start = time.perf_counter()
         query = norm(question)
         terms = set(query.split())
-        sims = self.matrix @ self.encoder.encode(question)
+        named = programs(query)
+        degree = (program or "").upper()
+        if len(named) > 1 or (named and degree and degree not in named):
+            return []
+        target = intent(query, degree)
+        if semester and "this semester" in query:
+            target = intent(
+                query.replace("this semester", f"semester {semester}"), degree
+            )
+        if target.load and (target.program, target.term) in self.unverified:
+            return []
+        encoded = time.perf_counter()
+        vector = self.encoder.encode(question)
+        ranked = time.perf_counter()
+        sims = self.matrix @ vector
         hits = []
-        for (src, q, a, _), sim, (text, words) in zip(self.rows, sims, self.features):
+        for (src, q, a, _), sim, (text, words), meta in zip(
+            self.rows, sims, self.features, self.metadata
+        ):
+            if meta.program and target.program and meta.program != target.program:
+                continue
+            if meta.intake and meta.intake != intake:
+                continue
+            if target.term and meta.term and target.term != meta.term:
+                continue
+            if target.negative != meta.negative or target.codes != meta.codes:
+                continue
+            if target.load and not (
+                meta.load and meta.term == target.term and meta.program
+            ):
+                continue
             common = len(terms & words)
             overlap = common / max(len(terms) + len(words) - common, 1)
-            score = 1.0 if query == text else 0.78 * float(sim) + 0.22 * overlap
-            hits.append(Hit(src, q, a, round(score, 5)))
-        return sorted(hits, key=lambda h: -h.score)[:5]
+            raw = round(0.78 * float(sim) + 0.22 * overlap, 5)
+            exact = query == text
+            hits.append(
+                Hit(
+                    src,
+                    q,
+                    a,
+                    # A constrained (degree, term, total load) lookup is a key match.
+                    # Preserve the unmodified hybrid score separately for diagnostics.
+                    1.0 if exact or target.load else raw,
+                    raw,
+                    target.load,
+                    meta.program,
+                )
+            )
+        hits.sort(key=lambda h: (h.score, h.raw), reverse=True)
+        if stages is not None:
+            end = time.perf_counter()
+            stages.update(
+                normalize_ms=round((encoded - start) * 1000, 3),
+                embedding_ms=round((ranked - encoded) * 1000, 3),
+                rank_ms=round((end - ranked) * 1000, 3),
+            )
+        # Check every matching curriculum row before truncating the trace.
+        return hits if target.load else hits[:5]

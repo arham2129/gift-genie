@@ -1,0 +1,64 @@
+[
+  {
+    "program": "BSCS",
+    "question": "In semester II how many credits are required?",
+    "answer": "22 credits in the imaginary Cobalt track."
+  },
+  {
+    "program": "BSCS",
+    "question": "In semester III how many credits are required?",
+    "answer": "23 credits in the imaginary Cobalt track."
+  },
+  {
+    "program": "BSCS",
+    "question": "In semester IV how many credits are required?",
+    "answer": "24 credits in the imaginary Cobalt track."
+  },
+  {
+    "program": "BSCS",
+    "question": "Where does the moon rover club meet?",
+    "answer": "Cobalt tower."
+  },
+  {
+    "program": "BSCS",
+    "question": "Is XR812 offered at night?",
+    "answer": "Ask the Cobalt tutor."
+  },
+  {
+    "program": "BSCS",
+    "question": "Where is the comet studio?",
+    "intake": "Spring 2042",
+    "answer": "Cobalt"
+  },
+  {
+    "program": "BSSE",
+    "question": "In semester II how many credits are required?",
+    "answer": "27 credits in the imaginary Juniper track."
+  },
+  {
+    "program": "BSSE",
+    "question": "In semester III how many credits are required?",
+    "answer": "28 credits in the imaginary Juniper track."
+  },
+  {
+    "program": "BSSE",
+    "question": "In semester IV how many credits are required?",
+    "answer": "29 credits in the imaginary Juniper track."
+  },
+  {
+    "program": "BSSE",
+    "question": "Where does the moon rover club meet?",
+    "answer": "Juniper tower."
+  },
+  {
+    "program": "BSSE",
+    "question": "Is XR812 offered at night?",
+    "answer": "Ask the Juniper tutor."
+  },
+  {
+    "program": "BSSE",
+    "question": "Where is the comet studio?",
+    "intake": "Spring 2042",
+    "answer": "Juniper"
+  }
+]
