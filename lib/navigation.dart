@@ -498,7 +498,7 @@ class _PreferencesState extends State<Preferences> {
                   () => Navigator.pop(context),
                   () => showAboutDialog(
                     context: context,
-                    applicationName: 'GIFT Genie',
+                    applicationName: 'GIFT-genie',
                     children: const [
                       Text(
                         'Academic planning for GIFT University. Confirm decisions with your batch advisor.',

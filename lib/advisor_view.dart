@@ -99,7 +99,7 @@ class _ChatDrawerState extends State<ChatDrawer> {
                                   ),
                             )
                             : Text(
-                              'GIFT Genie',
+                              'GIFT-genie',
                               style: Theme.of(context).textTheme.titleLarge
                                   ?.copyWith(fontWeight: FontWeight.bold),
                             ),

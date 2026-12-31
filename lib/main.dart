@@ -122,7 +122,7 @@ class _GenieState extends State<Genie> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'GIFT Genie',
+    title: 'GIFT-genie',
     theme: university(Brightness.light),
     darkTheme: university(Brightness.dark),
     themeMode: mode,
@@ -342,7 +342,7 @@ class _DeskState extends State<Desk> {
                   SizedBox(width: 10),
                   Flexible(
                     child: Text(
-                      'GIFT Genie',
+                      'GIFT-genie',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
@@ -505,9 +505,9 @@ class _DeskState extends State<Desk> {
                                               builder:
                                                   (context, offline, _) => Text(
                                                     demo
-                                                        ? 'GIFT Genie · Offline demo'
+                                                        ? 'GIFT-genie · Offline demo'
                                                         : offline
-                                                        ? 'GIFT Genie · Local guides'
+                                                        ? 'GIFT-genie · Local guides'
                                                         : desk.user.isEmpty
                                                         ? 'GIFT University · Guest'
                                                         : 'GIFT University · ${desk.user}',
