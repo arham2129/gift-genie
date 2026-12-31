@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'advisor.dart';
+import 'advisor_copy.dart';
 
 abstract interface class AdvisorRepository {
   Future<Advice> ask(Advisor context, String question);
@@ -43,14 +44,20 @@ class LocalAdvisorRepository implements AdvisorRepository {
       if (result.statusCode != 200) throw const FormatException();
       final Json row = jsonDecode(utf8.decode(result.bodyBytes));
       final refs = List<String>.from(row['citations']);
-      if (row['mode'] == 'abstain' || refs.isEmpty) return context.missing;
+      if (row['mode'] == 'abstain' || refs.isEmpty) {
+        return advisorFallback(row['display_reason'] ?? row['reason']);
+      }
       final String text = row['answer'];
       if (text.trim().isEmpty) return context.missing;
-      return Advice(text, refs);
+      final label = row['source_label'];
+      return Advice(formatCourseList(text), [
+        for (final ref in refs)
+          if (label is String && label.isNotEmpty) label else ref,
+      ]);
     } catch (_) {
       final local = context.offlinePolicy(question);
       return local.sources.isEmpty
-          ? Advice(context.copy['unavailable'], [], context.copy['initial'])
+          ? advisorFallback('connection')
           : local;
     }
   }

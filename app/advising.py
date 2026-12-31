@@ -151,6 +151,23 @@ class AdvisorService:
             citations=[top.source] if text else [],
             **meta,
         )
+        # Presentation hints only. Keep the original citation and ranking for audits.
+        if text:
+            degree = (
+                top.program
+                if getattr(self.store, "stats", {}).get("snapshot_match") is True
+                else ""
+            )
+            result["source_label"] = (
+                f"{degree} Q&A" if degree in ("BSCS", "BSSE") else "Advisor Q&A"
+            )
+        elif reason == "low_confidence":
+            named = programs(question)
+            if len(named) > 1 or (named and program and program.upper() not in named):
+                result["display_reason"] = "program_required"
+            elif top and top.score < 0.30:
+                # Weak evidence of any coverage. Never claim the topic is impossible.
+                result["display_reason"] = "outside_records"
         if trace:
             result["chunks"] = [asdict(h) for h in hits]
         return result

@@ -41,6 +41,16 @@ class Synthetic(unittest.TestCase):
             ].startswith("23 credits")
         )
 
+    def test_presentation(self):
+        q = "Where does the moon rover club meet?"
+        with patch.dict(self.service.store.stats, {"snapshot_match": True}):
+            reply = self.ask(q)
+            self.assertEqual(reply["source_label"], "BSCS Q&A")
+            self.assertEqual(reply["citations"], ["imaginary.json#4"])
+        self.assertEqual(self.ask(q)["source_label"], "Advisor Q&A")
+        self.assertEqual(self.ask(q, None)["reason"], "program_required")
+        self.assertEqual(self.ask("BSSE or BSCS?")["display_reason"], "program_required")
+
     def test_scope(self):
         q = "Where does the moon rover club meet?"
         self.assertEqual(self.ask(q)["answer"], "Cobalt tower.")

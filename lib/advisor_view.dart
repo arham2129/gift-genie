@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'advisor_repository.dart';
+import 'advisor_copy.dart';
 import 'advisor.dart';
 import 'main.dart' show api, Heading;
 import 'navigation.dart';
@@ -558,7 +559,7 @@ class _AssistantState extends State<Assistant> {
                     child: Text(
                       key == 'Sample BSCS roadmap + student fixture v1'
                           ? 'Sample BSCS plan and record'
-                          : key,
+                          : readableSource(key),
                       style: TextStyle(
                         fontSize: 13,
                         color: colors.onSurfaceVariant,
