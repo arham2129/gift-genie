@@ -9,7 +9,7 @@ Join each record's source key to the sources map for the publisher URL, rights n
 | Reference | Use and limits |
 | --- | --- |
 | [HEC · Undergraduate Education Policy v1.1](https://www.hec.gov.pk/english/services/universities/HEDP/Documents/UGE-Policy.pdf) | Fall 2023. No open reuse grant verified. Reference only, no source text redistributed. |
-| [FAST-NUCES · 2025 handbook §§4.18–4.28](https://nu.edu.pk/public/downloads/Academic_Rules_Handbook_2025.pdf) | Effective date unconfirmed. No open reuse grant verified. Reference only, no source text redistributed. |
+| FAST-NUCES · 2025 handbook §§4.18–4.28. The original PDF is offline. See [current university downloads](https://nu.edu.pk/Downloads) for later editions. | Effective date unconfirmed. No open reuse grant verified. Reference only, no source text redistributed. |
 | [VU · Fall 2026 course selection](https://vu.edu.pk/NewsDetails?NewsId=9530&type=) | Fall 2026. No open reuse grant verified. Reference only, no source text redistributed. |
 | [VU · Semester Unfreeze handbook](https://handbook.vu.edu.pk/HandBook_Pages/Semester%20UnFreeze%20%20Rules.htm) | Effective date unconfirmed. No open reuse grant verified. Reference only, no source text redistributed. |
 

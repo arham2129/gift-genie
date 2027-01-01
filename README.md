@@ -2,7 +2,7 @@
   <img src="docs/assets/campus.png" width="100%" alt="GIFT-genie — Plan your semester at GIFT University. The main block overlooks the campus lawn.">
 </p>
 
-<p align="center"><strong>GIFT-genie helps students choose courses and prepare for a conversation with their batch advisor.</strong><br>Check a semester plan, see the source behind an answer and draft a request when a decision needs approval.</p>
+<p align="center"><strong>GIFT-genie is an all-in-one academic companion for GIFT University students.</strong><br>Manage classes and assignments, plan your GPA and attendance, find campus resources and get batch-advisor guidance in one app.</p>
 
 <p align="center">
   <a href="https://github.com/arham2129/gift-genie/actions/workflows/ci.yml"><img alt="GIFT-genie CI on main" src="https://github.com/arham2129/gift-genie/actions/workflows/ci.yml/badge.svg?branch=main"></a>
@@ -12,42 +12,47 @@
 
 ## Why GIFT-genie matters
 
-During registration week, two students in the same semester can need different answers. A BSCS roadmap may put a prerequisite earlier than a BSSE roadmap. A summer repeat may affect the next course, the fee voucher and the deadline for an appeal.
+A room change arrives on WhatsApp. The assignment deadline is in a portal. The prerequisite is buried in a roadmap PDF, and figuring out the GPA you need still takes a calculator.
 
-Before joining the advisor queue, a student can check the relevant plan, identify the missing rule and bring a specific question to the department.
+GIFT-genie gives you one place to organize the week and plan the semester. Check what’s due between classes, then use the same workspace to explore a summer repeat. When a rule depends on your program or intake, bring a focused question to your batch advisor instead of spending your turn in the queue piecing the details together.
 
 ## See it in action
 
-### How many credits do I need next semester?
+### Start with today’s classes and deadlines
 
 <p align="center">
-  <img src="docs/assets/ask.png" width="39%" alt="GIFT-genie asks which guide to use and offers the BSCS demo plan, HEC guidelines or Other.">
+  <img src="docs/assets/week.png" width="39%" alt="GIFT-genie weekly timetable showing class times in PKT and room numbers.">
   &nbsp;&nbsp;
-  <img src="docs/assets/plan.png" width="39%" alt="GIFT-genie lists five Semester 6 courses totaling 16 credits, with a citation to the illustrative BSCS plan.">
+  <img src="docs/assets/tasks.png" width="39%" alt="GIFT-genie assignments with upcoming coursework and due dates.">
 </p>
-<p align="center"><em>Choose the BSCS demo plan once. The same conversation shows the courses behind the total.</em></p>
+<p align="center"><em>Find your next room and decide which assignment to tackle between classes.</em></p>
 
-### Make the plan fit your week
+### Check your progress before finals
 
 <p align="center">
-  <img src="docs/assets/week.png" width="39%" alt="GIFT-genie weekly timetable with class times and rooms.">
+  <img src="docs/assets/gpa.png" width="39%" alt="GIFT-genie target GPA planner showing the average needed across the remaining credits.">
   &nbsp;&nbsp;
-  <img src="docs/assets/gpa.png" width="39%" alt="GIFT-genie GPA planner with credit and grade inputs.">
+  <img src="docs/assets/attendance.png" width="39%" alt="GIFT-genie attendance tracker showing the record for each course.">
 </p>
-<p align="center"><em>Check your class schedule, then explore what it would take to reach your GPA target.</em></p>
+<p align="center"><em>Work out the grades you need and see which courses need attention.</em></p>
 
-These are Flutter demo screens presented in iPhone 17 Pro Max frames. The downloadable preview runs on Android.
+### Ask your batch advisor a better question
+
+<p align="center">
+  <img src="docs/assets/ask.png" width="39%" alt="GIFT-genie offers the BSCS demo plan, HEC guidelines or Other for a next-semester credit question.">
+  &nbsp;&nbsp;
+  <img src="docs/assets/plan.png" width="39%" alt="GIFT-genie lists five Semester 6 courses totaling 16 credits and cites the sample BSCS plan.">
+</p>
+<p align="center"><em>Ask “How many credits do I need next semester?” Choose the BSCS demo plan to see the courses behind the total.</em></p>
 
 ## What students can do
 
-| Student question | Where to start |
+| Workflow | In GIFT-genie |
 | --- | --- |
-| Which rule applies to me? | Reply to an inline question by tapping a choice or typing a short answer. |
-| What can I register for? | Check degree progress, remaining credits, prerequisites and co-requisites. |
-| Can I reach my target? | Explore GPA scenarios and track attendance by course. |
-| Will my previous courses count? | Screen a sample transcript for potential transfer matches and limits. |
-| Where can I find the rule? | Search the campus library and open a cited passage. |
-| What should I ask my advisor? | Review and copy a draft request with the question and supporting references. |
+| **Daily workspace** | Check the dashboard for your next class, room and upcoming deadlines in PKT. Manage your weekly timetable and assignments. Read announcements and in-app notifications. |
+| **Academic planning** | Review degree progress, remaining credits, prerequisites and co-requisites. Set a GPA target and track attendance by course. |
+| **Advising and escalation** | Answer a follow-up in chat, screen potential transfer credits and copy a draft request for your batch advisor. |
+| **Campus essentials and personalization** | Find rooms, courses and facilities with Campus Finder. Search the Campus Library for cited passages, manage your profile and choose light, dark or system appearance. |
 
 ## How answers earn trust
 
@@ -75,7 +80,13 @@ Complete the [local setup](docs/local-rag.md) first. It requires Python 3.12, th
 python -m uvicorn api.local:app --host 127.0.0.1 --port 8765 --no-access-log
 ```
 
-Check [service health](http://127.0.0.1:8765/health). In a second terminal, forward the device port and run the debug build. `GIFT_RAG_URL` takes the complete question endpoint.
+Check service health.
+
+```sh
+curl http://127.0.0.1:8765/health
+```
+
+In a second terminal, forward the device port and run the debug build. `GIFT_RAG_URL` takes the complete question endpoint.
 
 ```sh
 adb reverse tcp:8765 tcp:8765
@@ -92,7 +103,7 @@ Version `v2.1.0-preview.1` predates the inline chat shown above. Run the source 
 
 | Stage | Scope |
 | --- | --- |
-| Available now | Guided questions, public policy summaries, planning tools, campus guides and draft requests |
+| Available now | Daily workspace, academic planners, campus tools and guided advising for Pakistani university roadmaps |
 | Simulated in the demo | Student history, BSCS roadmap, fees and transfer examples |
 | Next | Connect the existing university provider interface to an authorized live API |
 
@@ -106,4 +117,8 @@ Version `v2.1.0-preview.1` predates the inline chat shown above. Run the source 
 
 GIFT-genie is an independent student project. Confirm official decisions with GIFT University.
 
-Campus photograph courtesy of [GIFT University](https://gift.edu.pk/images/facilities/banner-main-block.jpg).
+## License and credits
+
+Source available for review. All rights reserved. The campus photograph is separate from the project code.
+
+[Campus photograph](https://gift.edu.pk/images/facilities/banner-main-block.jpg) © GIFT University (used as backdrop reference).
